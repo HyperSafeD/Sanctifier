@@ -1,3 +1,17 @@
+# Contract Migration Notes
+
+## `benchmark` crate
+
+`contracts/benchmark` is the benchmarking fixture contract consumed by
+`sanctifier-core/benches`. It is **not** a deployable security fixture; its
+sole purpose is to give the benchmark harness a stable, known contract to
+measure WASM-size and CPU-instruction budgets against. The crate exposes no
+public entry points — only `#[cfg(test)]` modules (`token`, `vesting`) that
+the bench runner invokes. Budget ceilings live in `src/budgets.rs` and are
+also enforced at WASM-binary level by `scripts/build-contracts.sh`.
+
+---
+
 # Contract Security Disclaimers Migration Notes
 
 ## Version Changes
