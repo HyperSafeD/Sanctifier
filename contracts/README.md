@@ -15,7 +15,10 @@ This directory contains the Soroban contracts used by Sanctifier for analysis, f
 - `flashloan-token`: Flash-loan execution fixture for temporary-balance safety checks.
 - `governance`: Token-weighted on-chain governor that lets any address with sufficient token balance submit proposals, collect for/against/abstain votes during a configurable voting window, and queue succeeded proposals through a `timelock` before execution. It is the primary fixture for exercising the `unchecked_external_call` rule (the timelock `schedule` and `execute` cross-contract calls use `invoke_contract`) and verifies that the S001 auth-gap rule correctly recognises `require_auth_for_args` guards on `queue`, `execute`, and `cancel`. See [`contracts/governance/src/lib.rs`](governance/src/lib.rs) for the full proposal lifecycle.
 - `kani-poc`: Model-checking fixture used by formal verification workflows.
-- `multisig`: Multi-party authorization fixture for threshold and signer-order checks.
+- `multisig`: N-of-M multisignature wallet where a configurable threshold of `N` out of
+  `M` registered signers must approve a transaction before it executes. It exercises
+  the `sanctifier-core` rules for threshold enforcement, signer-set integrity, and
+  replay-protection, making it the reference crate for multi-party authorization analysis.
 - `multisig-no-recovery`: Demonstrates the stuck-state vulnerability — an N-of-M multisig
   with no signer rotation, guardian, or recovery path.
 - `my-contract`: Baseline token-like contract used for deterministic testing/fuzzing examples.
@@ -40,7 +43,12 @@ This directory contains the Soroban contracts used by Sanctifier for analysis, f
 - `flashloan-token`: Flash-loan execution fixture for temporary-balance safety checks.
 - `governance`: Token-weighted on-chain governor that lets any address with sufficient token balance submit proposals, collect for/against/abstain votes during a configurable voting window, and queue succeeded proposals through a `timelock` before execution. It is the primary fixture for exercising the `unchecked_external_call` rule (the timelock `schedule` and `execute` cross-contract calls use `invoke_contract`) and verifies that the S001 auth-gap rule correctly recognises `require_auth_for_args` guards on `queue`, `execute`, and `cancel`. See [`contracts/governance/src/lib.rs`](governance/src/lib.rs) for the full proposal lifecycle.
 - `kani-poc`: Model-checking fixture used by formal verification workflows.
-- `multisig`: Multi-party authorization fixture for threshold and signer-order checks. See [`docs/multisig.md`](../docs/multisig.md) for the proposal flow, recovery path and what to look for in a Sanctifier report.
+- `multisig`: N-of-M multisignature wallet where a configurable threshold of `N` out of
+  `M` registered signers must approve a transaction before it executes. It exercises
+  the `sanctifier-core` rules for threshold enforcement, signer-set integrity, and
+  replay-protection, making it the reference crate for multi-party authorization analysis.
+  See [`docs/multisig.md`](../docs/multisig.md) for the proposal flow, recovery path and
+  what to look for in a Sanctifier report.
 - `multisig-no-recovery`: Intentionally vulnerable multisig with no signer-recovery path, to contrast with `multisig`.
 - `my-contract`: Baseline token-like contract used for deterministic testing/fuzzing examples.
 - `oracle`: Price-feed fixture for stale-data and trust-boundary validation.
