@@ -37,7 +37,12 @@ This directory contains the Soroban contracts used by Sanctifier for analysis, f
   to reduce CI compile times across contracts.
 - `allowance-race`: ERC-20 style `approve` → `transfer_from` race fixture, with safe `increase_allowance`/`decrease_allowance` helpers.
 - `amm-pool`: Automated market-maker fixture for slippage and reserve-invariant checks.
-- `benchmark`: Benchmark harness that checks the SEP-41 token and vesting contracts stay within WASM-size and CPU-instruction budgets.
+- `benchmark`: Benchmarking fixture contract used directly by `sanctifier-core/benches`. It
+  models the SEP-41 token and vesting contracts under compile-time WASM-size and
+  CPU-instruction ceilings (defined in `src/budgets.rs`), exercising the resource-budget
+  rules that Sanctifier enforces. Each benchmark test passes only if the measured operation
+  completes within the Soroban host's default resource budget; failures indicate a contract
+  has grown past its agreed limits and must be optimised before merge.
 - `bridge`: Cross-domain transfer fixture for authorization and replay analysis.
 - `deposit-withdraw`: Auth-gap fixture (S001) with an unauthenticated `withdraw_unsafe` and the one-line fix.
 - `flashloan-token`: Flash-loan execution fixture for temporary-balance safety checks.
