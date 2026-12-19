@@ -9,7 +9,12 @@ This directory contains the Soroban contracts used by Sanctifier for analysis, f
 - `amm-pool`: Automated market-maker fixture for slippage and reserve-invariant checks.
 - `benchmark`: Performance benchmark harness with compile-time WASM-size and
   CPU-instruction ceilings for token and vesting contracts.
-- `bridge`: Cross-domain transfer fixture for authorization and replay analysis.
+- `bridge`: Cross-chain lock/unlock bridge fixture where `pause` and `unpause` are
+  gated by a **single admin** key rather than a threshold of signers. It is the primary
+  fixture for exercising the `single_admin_attestation` Sanctifier rule (centralization
+  risk: one key can halt all cross-chain transfers) and the `unchecked_replay` rule
+  (transfer hashes are recorded but the replay-prevention path is verified by analysis).
+  See [`contracts/bridge/src/lib.rs`](bridge/src/lib.rs) for the full lock/unlock lifecycle.
 - `deposit-withdraw`: Demonstrates the auth-gap vulnerability (S001) — a `withdraw`
   function without `require_auth` that can be drained by any caller.
 - `flashloan-token`: Flash-loan execution fixture for temporary-balance safety checks.
@@ -43,7 +48,9 @@ This directory contains the Soroban contracts used by Sanctifier for analysis, f
   rules that Sanctifier enforces. Each benchmark test passes only if the measured operation
   completes within the Soroban host's default resource budget; failures indicate a contract
   has grown past its agreed limits and must be optimised before merge.
-- `bridge`: Cross-domain transfer fixture for authorization and replay analysis.
+- `bridge`: Cross-chain lock/unlock bridge where `pause`/`unpause` are controlled by a
+  single admin key, making it the primary fixture for the `single_admin_attestation`
+  (centralization risk) and `unchecked_replay` Sanctifier rules.
 - `deposit-withdraw`: Auth-gap fixture (S001) with an unauthenticated `withdraw_unsafe` and the one-line fix.
 - `flashloan-token`: Flash-loan execution fixture for temporary-balance safety checks.
 - `governance`: Token-weighted on-chain governor that lets any address with sufficient token balance submit proposals, collect for/against/abstain votes during a configurable voting window, and queue succeeded proposals through a `timelock` before execution. It is the primary fixture for exercising the `unchecked_external_call` rule (the timelock `schedule` and `execute` cross-contract calls use `invoke_contract`) and verifies that the S001 auth-gap rule correctly recognises `require_auth_for_args` guards on `queue`, `execute`, and `cancel`. See [`contracts/governance/src/lib.rs`](governance/src/lib.rs) for the full proposal lifecycle.
