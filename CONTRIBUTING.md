@@ -450,6 +450,7 @@ Before submitting a pull request, ensure the following:
 - [ ] `CONTRIBUTING.md` updated (if adding new workflows/processes)
 - [ ] `ARCHITECTURE.md` updated (if changing system architecture)
 - [ ] Rule documentation added in `docs/rules/` (if adding analysis rules)
+- [ ] Rule documentation in `docs/rules/` re-checked against the code (if changing an existing rule): severity, detection logic, message text and examples still match
 - [ ] README.md updated (if adding user-facing features)
 - [ ] CHANGELOG.md updated with your changes
 
