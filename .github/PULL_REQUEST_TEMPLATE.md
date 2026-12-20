@@ -28,6 +28,7 @@ cd frontend && npm test
 
 - [ ] I ran the relevant tests locally, or explained why they were not needed.
 - [ ] I updated documentation for any user-facing behavior changes.
+- [ ] If I changed a rule in `tooling/sanctifier-core/src/rules/`, I checked its page in `docs/rules/` (severity, detection logic, message text and examples) still matches, or added one if it was missing.
 - [ ] I added or updated tests for the change when appropriate.
 - [ ] I added a changelog or release-notes entry when needed, or confirmed none is required.
 - [ ] I verified this branch is up to date with `main` and merge conflicts are resolved.
