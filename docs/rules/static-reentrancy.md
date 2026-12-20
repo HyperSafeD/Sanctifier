@@ -27,7 +27,29 @@ When interactions happen before effects, a malicious callee can re-enter the fun
 | `invoke_contract` | **high** | Panics on failure; state write unreachable on error, so re-entrancy window is open on success |
 | `try_invoke_contract` | **medium** | Recoverable, but state write still follows the call |
 | `invoke_contract_check` | **medium** | Auth-checked call; re-entrancy still possible |
-| Call inside a branch, write outside | **low** | Less direct, but still a potential vector |
+| Call first seen in an `if` branch, write in its `else` branch | **low** | The call and the write are on different paths |
+
+Writes that come *after* an `if` containing the call keep the confidence of the call kind (high or medium). Only writes in the `else` branch of the `if` whose `then` branch made the first external call are downgraded to low.
+
+## Detection Logic
+
+The rule scans every method in each `impl` block (public and private) in source order:
+
+1. **External calls**: a method or function call named `invoke_contract`, `try_invoke_contract` or `invoke_contract_check`. The *first* call seen sets the confidence for the rest of the function.
+2. **Storage mutations**: a `set`, `update`, `remove` or `extend_ttl` call whose receiver mentions `storage`, `persistent`, `temporary` or `instance`. Every such call after the first external call is a separate finding.
+3. **Guards**: once a guard is seen, later mutations are not flagged. A guard is either
+   - a `.set(...)` call whose tokens contain `REENTRANCY_LOCK`, `reentrancy_lock` or `RE_GRD`, or
+   - a `panic!` statement whose message contains `reentrant` or `reentrancy`.
+
+Statements inside `if`/`else`, `match` arms, blocks, assignments and `let` initialisers are scanned. Loop and closure bodies are not.
+
+### Message
+
+```text
+Function '<name>': external call precedes storage mutation at line <n> without a reentrancy guard [confidence: high|medium|low]
+```
+
+Suggestion: *Follow the checks-effects-interactions pattern: update all storage state BEFORE making external calls. Or use a boolean instance-storage reentrancy lock: set REENTRANCY_LOCK=true before the call, false after, panicking if already locked.*
 
 ## Examples
 
@@ -57,12 +79,26 @@ pub fn safe_withdraw(env: Env, other: Address, amount: i128) {
 
 ```rust
 pub fn guarded_call(env: Env, other: Address) {
-    let locked: bool = env.storage().instance().get(&symbol_short!("RE_LOCK")).unwrap_or(false);
+    const REENTRANCY_LOCK: Symbol = symbol_short!("RE_LOCK");
+    let locked: bool = env.storage().instance().get(&REENTRANCY_LOCK).unwrap_or(false);
     if locked { panic!("reentrant call"); }
-    env.storage().instance().set(&symbol_short!("RE_LOCK"), &true);
+    // Recognised as a guard: the set() call mentions REENTRANCY_LOCK
+    env.storage().instance().set(&REENTRANCY_LOCK, &true);
     let _ = env.invoke_contract::<()>(&other, &symbol_short!("cb"), vec![&env]);
     env.storage().persistent().set(&symbol_short!("STATE"), &1u32);
-    env.storage().instance().set(&symbol_short!("RE_LOCK"), &false);
+    env.storage().instance().set(&REENTRANCY_LOCK, &false);
+}
+```
+
+The rule only recognises a lock whose key expression contains `REENTRANCY_LOCK`, `reentrancy_lock` or `RE_GRD`, or a `panic!` mentioning "reentrant"/"reentrancy". A lock under any other name is still flagged.
+
+### ❌ Also flagged: `extend_ttl` after a call
+
+```rust
+pub fn refresh(env: Env, other: Address, key: Symbol) {
+    let _ = env.try_invoke_contract::<(), Error>(&other, &symbol_short!("ping"), vec![&env]);
+    // Counts as a storage mutation (medium confidence: the call was try_invoke_contract)
+    env.storage().persistent().extend_ttl(&key, 1000, 5000);
 }
 ```
 
