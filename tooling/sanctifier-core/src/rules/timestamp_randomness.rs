@@ -71,7 +71,7 @@ impl Rule for TimestampRandomnessRule {
                                 .with_suggestion(
                                     "Replace timestamp-based entropy with a VRF oracle or a combination \
                                     of unpredictable sources (e.g. transaction hash + sequence number). \
-                                    See docs/rules/unsafe-prng.md (S029) for guidance."
+                                    See docs/rules/timestamp-randomness.md (S029) for guidance."
                                         .to_string(),
                                 ),
                             );

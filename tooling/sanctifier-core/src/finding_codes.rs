@@ -409,7 +409,7 @@ pub fn all_finding_codes() -> Vec<FindingCode> {
             title: "Timestamp Used as Randomness",
             severity: FindingSeverity::High,
             remediation: "Never use env.ledger().timestamp() as a sole source of randomness. Use a VRF oracle or combine multiple unpredictable entropy sources",
-            doc_url: "https://github.com/HyperSafeD/Sanctifier/blob/main/docs/rules/unsafe-prng.md",
+            doc_url: "https://github.com/HyperSafeD/Sanctifier/blob/main/docs/rules/timestamp-randomness.md",
         },
         FindingCode {
             code: REQUIRE_AUTH_FOR_ARGS,
