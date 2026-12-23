@@ -69,6 +69,7 @@ mod event_fixtures {
     pub const STATUS_PASSED: &str = "passed";
     pub const STATUS_RECORDED: &str = "recorded";
     pub const STATUS_WRAPPED_NOT_SET: &str = "wrapped_contract_not_set";
+    #[allow(dead_code)]
     pub const STATUS_WRAPPED_CALL_ERROR: &str = "wrapped_call_error";
 
     pub fn emit(env: &Env, event_name: &str, status: &str) {
@@ -132,6 +133,7 @@ impl ExecutionMetrics {
     }
 
     /// Unpack metrics from storage format.
+    #[allow(dead_code)]
     #[inline]
     fn unpack(packed: (u32, u64)) -> Self {
         let (call_hash, timestamp_and_success) = packed;
@@ -274,11 +276,11 @@ impl RuntimeGuardWrapper {
         Ok(())
     }
 
-    /// Removed redundant storage integrity validation (already checked in pre_execution_guards).
-    /// **Gas saved**: ~1000 gas per call by eliminating duplicate storage read.
+    // Removed redundant storage integrity validation (already checked in pre_execution_guards).
+    // **Gas saved**: ~1000 gas per call by eliminating duplicate storage read.
 
-    /// Removed separate verify_storage_invariants function (inlined into post_execution_guards).
-    /// **Gas saved**: ~500 gas per call by reducing function call overhead.
+    // Removed separate verify_storage_invariants function (inlined into post_execution_guards).
+    // **Gas saved**: ~500 gas per call by reducing function call overhead.
 
     /// Execute function with optimized call hash computation.
     ///
@@ -320,7 +322,7 @@ impl RuntimeGuardWrapper {
 
         // Optimized: Lightweight hash computation
         let val: Val = function_name.clone().into_val(&env);
-        let call_hash = ((val.get_payload() as u32).wrapping_mul(31) ^ (start_tick as u32)) as u32;
+        let call_hash = (val.get_payload() as u32).wrapping_mul(31) ^ (start_tick as u32);
 
         Self::record_metrics(
             env,
@@ -335,8 +337,8 @@ impl RuntimeGuardWrapper {
         Ok(result)
     }
 
-    /// Removed redundant expected_arg_count function (inlined into execute_with_monitoring).
-    /// **Gas saved**: ~300 gas per call by eliminating function call overhead.
+    // Removed redundant expected_arg_count function (inlined into execute_with_monitoring).
+    // **Gas saved**: ~300 gas per call by eliminating function call overhead.
 
     fn simulate_wrapped_call(
         env: Env,
@@ -441,7 +443,7 @@ impl RuntimeGuardWrapper {
             .get(&GUARD_FAILURES)
             .unwrap_or_else(|| Vec::new(&env));
 
-        (0, call_log.len() as u32, guard_failures.len() as u32)
+        (0, call_log.len(), guard_failures.len())
     }
 
     /// Health check with optimized storage reads.

@@ -339,16 +339,44 @@ impl ArithVisitor {
     /// - `&&`, `||`
     fn classify_op(op: &syn::BinOp) -> Option<(&'static str, &'static str)> {
         match op {
-            syn::BinOp::Add(_) => Some(("+", "Use .checked_add(rhs) or .saturating_add(rhs) to handle overflow")),
-            syn::BinOp::Sub(_) => Some(("-", "Use .checked_sub(rhs) or .saturating_sub(rhs) to handle underflow")),
-            syn::BinOp::Mul(_) => Some(("*", "Use .checked_mul(rhs) or .saturating_mul(rhs) to handle overflow")),
-            syn::BinOp::Div(_) => Some(("/", "Use .checked_div(rhs) to avoid division-by-zero panic")),
-            syn::BinOp::Rem(_) => Some(("%", "Use .checked_rem(rhs) to avoid modulo-by-zero panic")),
-            syn::BinOp::AddAssign(_) => Some(("+=", "Replace a += b with a = a.checked_add(b).expect(\"overflow\")")),
-            syn::BinOp::SubAssign(_) => Some(("-=", "Replace a -= b with a = a.checked_sub(b).expect(\"underflow\")")),
-            syn::BinOp::MulAssign(_) => Some(("*=", "Replace a *= b with a = a.checked_mul(b).expect(\"overflow\")")),
-            syn::BinOp::DivAssign(_) => Some(("/=", "Replace a /= b with a = a.checked_div(b).expect(\"division by zero\")")),
-            syn::BinOp::RemAssign(_) => Some(("%=", "Replace a %= b with a = a.checked_rem(b).expect(\"modulo by zero\")")),
+            syn::BinOp::Add(_) => Some((
+                "+",
+                "Use .checked_add(rhs) or .saturating_add(rhs) to handle overflow",
+            )),
+            syn::BinOp::Sub(_) => Some((
+                "-",
+                "Use .checked_sub(rhs) or .saturating_sub(rhs) to handle underflow",
+            )),
+            syn::BinOp::Mul(_) => Some((
+                "*",
+                "Use .checked_mul(rhs) or .saturating_mul(rhs) to handle overflow",
+            )),
+            syn::BinOp::Div(_) => {
+                Some(("/", "Use .checked_div(rhs) to avoid division-by-zero panic"))
+            }
+            syn::BinOp::Rem(_) => {
+                Some(("%", "Use .checked_rem(rhs) to avoid modulo-by-zero panic"))
+            }
+            syn::BinOp::AddAssign(_) => Some((
+                "+=",
+                "Replace a += b with a = a.checked_add(b).expect(\"overflow\")",
+            )),
+            syn::BinOp::SubAssign(_) => Some((
+                "-=",
+                "Replace a -= b with a = a.checked_sub(b).expect(\"underflow\")",
+            )),
+            syn::BinOp::MulAssign(_) => Some((
+                "*=",
+                "Replace a *= b with a = a.checked_mul(b).expect(\"overflow\")",
+            )),
+            syn::BinOp::DivAssign(_) => Some((
+                "/=",
+                "Replace a /= b with a = a.checked_div(b).expect(\"division by zero\")",
+            )),
+            syn::BinOp::RemAssign(_) => Some((
+                "%=",
+                "Replace a %= b with a = a.checked_rem(b).expect(\"modulo by zero\")",
+            )),
             _ => None,
         }
     }

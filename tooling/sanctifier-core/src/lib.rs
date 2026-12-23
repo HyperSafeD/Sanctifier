@@ -66,6 +66,7 @@ pub mod parser;
 pub mod patcher;
 pub mod reentrancy;
 /// Resilient RPC Provider Failover Client module.
+#[cfg(feature = "rpc")]
 pub mod rpc;
 pub mod rules;
 pub mod sdk_version;

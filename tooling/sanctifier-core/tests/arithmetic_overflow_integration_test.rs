@@ -23,7 +23,7 @@
 //! ```
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use tempfile::TempDir;
 
@@ -48,7 +48,7 @@ fn create_test_workspace(contract_content: &str) -> (TempDir, PathBuf) {
 /// # Returns
 ///
 /// Tuple of (exit_code, stdout, stderr)
-fn run_cli(contract_path: &PathBuf, format: &str) -> (i32, String, String) {
+fn run_cli(contract_path: &Path, format: &str) -> (i32, String, String) {
     let manifest_path = format!("{}/../../Cargo.toml", env!("CARGO_MANIFEST_DIR"));
     let output = Command::new("cargo")
         .args([
@@ -63,6 +63,9 @@ fn run_cli(contract_path: &PathBuf, format: &str) -> (i32, String, String) {
             contract_path.to_str().unwrap(),
             "--format",
             format,
+            // Findings only fail the build when the caller opts in with
+            // `--exit-code` (or a --profile); see docs/INTEGRATION-GUIDE.md.
+            "--exit-code",
         ])
         .output()
         .expect("Failed to execute CLI");
@@ -115,7 +118,7 @@ fn test_cli_detects_arithmetic_overflow() {
     // Verify finding structure
     for finding in findings {
         assert_eq!(finding["rule"].as_str().unwrap(), "arithmetic_overflow");
-        assert_eq!(finding["severity"].as_str().unwrap(), "warning");
+        assert_eq!(finding["severity"].as_str().unwrap(), "Warning");
         assert!(finding["message"].as_str().unwrap().contains("overflow"));
         assert!(finding["location"].as_str().is_some());
     }

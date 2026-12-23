@@ -139,6 +139,17 @@ pub(crate) struct FileAnalysisResult {
     pub(crate) sep41_issues: Vec<sanctifier_core::Sep41Issue>,
     pub(crate) variable_shadowing_violations: Vec<sanctifier_core::RuleViolation>,
     pub(crate) timed_out: bool,
+    /// Set when the file could not be parsed as Rust. A file that fails to
+    /// parse must never be reported as clean.
+    pub(crate) parse_error: Option<String>,
+}
+
+/// Parse `content` as Rust source, returning the syntax error message on
+/// failure. Every rule parses with `syn` internally and silently yields no
+/// findings on malformed input, so this check is what turns an unparseable
+/// file into a loud error instead of a false clean result.
+pub(crate) fn parse_error(content: &str) -> Option<String> {
+    syn::parse_file(content).err().map(|e| e.to_string())
 }
 
 // ── Entry point ──────────────────────────────────────────────────────────────
@@ -164,7 +175,9 @@ fn resolve_exit(
         Some(AnalysisProfile::Strict) => found_issues,
         Some(AnalysisProfile::Lenient) | Some(AnalysisProfile::Audit) => false,
         Some(AnalysisProfile::Ci) => found_issues,
-        None => found_issues || exit_code_flag,
+        // Without a profile, findings only fail the build when the caller
+        // opts in with `--exit-code`.
+        None => exit_code_flag && found_issues,
     }
 }
 
@@ -231,39 +244,69 @@ pub(crate) fn run_analysis(args: AnalyzeArgs) -> anyhow::Result<bool> {
     // each file's registry/ledger-size/storage-collision passes are
     // independent, so this mirrors the Arc<Analyzer> + par_iter pattern
     // workspace.rs already uses for the same shape of per-file work.
-    let per_file_results: Vec<(String, Vec<sanctifier_core::RuleViolation>, usize, usize)> =
-        rs_files
-            .par_iter()
-            .filter_map(|file_path| {
-                let content = fs::read_to_string(file_path).ok()?;
-                let file_str = file_path.display().to_string();
-                // In JSON/SARIF log modes stderr must stay structured, so route the
-                // progress line through the tracing subscriber. In text mode print it
-                // directly so it is always visible regardless of the log level.
-                if args.format == "json" || args.format == "sarif" {
-                    tracing::info!(target: "sanctifier", "Analyzing {}", file_str);
-                } else {
-                    println!("Analyzing {}", file_str);
-                }
-                tracing::debug!(target: "sanctifier", "Scanning Rust source file: {}", file_str);
-                let violations = registry.run_all(&content);
-                let size_warnings = analyzer.analyze_ledger_size(&content).len();
-                let collisions = analyzer.scan_storage_collisions(&content).len();
-                Some((file_str, violations, size_warnings, collisions))
+    struct PerFileScan {
+        file: String,
+        parse_error: Option<String>,
+        violations: Vec<sanctifier_core::RuleViolation>,
+        size_warnings: usize,
+        collisions: usize,
+    }
+
+    let per_file_results: Vec<PerFileScan> = rs_files
+        .par_iter()
+        .filter_map(|file_path| {
+            let content = fs::read_to_string(file_path).ok()?;
+            let file = file_path.display().to_string();
+            // In JSON/SARIF log modes stderr must stay structured, so route the
+            // progress line through the tracing subscriber. In text mode print it
+            // directly so it is always visible regardless of the log level.
+            if args.format == "json" || args.format == "sarif" {
+                tracing::info!(target: "sanctifier", "Analyzing {}", file);
+            } else {
+                println!("Analyzing {}", file);
+            }
+            tracing::debug!(target: "sanctifier", "Scanning Rust source file: {}", file);
+            if let Some(err) = parse_error(&content) {
+                // Unparseable source cannot be analysed: report it loudly
+                // instead of silently emitting zero findings.
+                return Some(PerFileScan {
+                    file,
+                    parse_error: Some(err),
+                    violations: Vec::new(),
+                    size_warnings: 0,
+                    collisions: 0,
+                });
+            }
+            let violations = registry.run_all(&content);
+            let size_warnings = analyzer.analyze_ledger_size(&content).len();
+            let collisions = analyzer.scan_storage_collisions(&content).len();
+            Some(PerFileScan {
+                file,
+                parse_error: None,
+                violations,
+                size_warnings,
+                collisions,
             })
-            .collect();
+        })
+        .collect();
 
     let mut all_violations: Vec<(String, sanctifier_core::RuleViolation)> = Vec::new();
+    let mut parse_errors: Vec<(String, String)> = Vec::new();
     let mut size_warnings_total: usize = 0;
     let mut collision_total: usize = 0;
 
-    for (file_str, violations, size_warnings, collisions) in per_file_results {
-        for v in violations {
-            all_violations.push((file_str.clone(), v));
+    for scan in per_file_results {
+        if let Some(message) = scan.parse_error {
+            parse_errors.push((scan.file, message));
+            continue;
         }
-        size_warnings_total += size_warnings;
-        collision_total += collisions;
+        for v in scan.violations {
+            all_violations.push((scan.file.clone(), v));
+        }
+        size_warnings_total += scan.size_warnings;
+        collision_total += scan.collisions;
     }
+    parse_errors.sort();
 
     let total = all_violations.len();
     let duration_ms = start.elapsed().as_millis() as u64;
@@ -322,10 +365,19 @@ pub(crate) fn run_analysis(args: AnalyzeArgs) -> anyhow::Result<bool> {
                     "file": file,
                     "rule": v.rule_name,
                     "rule_name": v.rule_name,
-                    "severity": format!("{:?}", v.severity).to_lowercase(),
+                    "severity": format!("{:?}", v.severity),
                     "message": v.message,
                     "location": v.location,
                     "suggestion": v.suggestion,
+                })
+            })
+            .collect();
+        let parse_error_entries: Vec<serde_json::Value> = parse_errors
+            .iter()
+            .map(|(file, message)| {
+                serde_json::json!({
+                    "file": file,
+                    "message": message,
                 })
             })
             .collect();
@@ -336,16 +388,18 @@ pub(crate) fn run_analysis(args: AnalyzeArgs) -> anyhow::Result<bool> {
                 "sanctifier_version": env!("CARGO_PKG_VERSION"),
                 "findings": rule_violations,
                 "rule_violations": rule_violations,
+                "parse_errors": parse_error_entries,
                 "error_codes": finding_codes::all_finding_codes(),
                 "summary": {
                     "total_findings": total,
+                    "parse_errors": parse_errors.len(),
                     "duration_ms": duration_ms,
                     "version": env!("CARGO_PKG_VERSION"),
                 },
             }))?
         );
     } else if args.format == "sarif" {
-        let results: Vec<serde_json::Value> = all_violations
+        let mut results: Vec<serde_json::Value> = all_violations
             .iter()
             .map(|(file, v)| {
                 let level = match format!("{:?}", v.severity).as_str() {
@@ -382,6 +436,26 @@ pub(crate) fn run_analysis(args: AnalyzeArgs) -> anyhow::Result<bool> {
                 })
             })
             .collect();
+        for (file, message) in &parse_errors {
+            results.push(serde_json::json!({
+                "ruleId": "parse_error",
+                "level": "error",
+                "message": {
+                    "text": format!("failed to parse {}: {}", file, message)
+                },
+                "locations": [{
+                    "physicalLocation": {
+                        "artifactLocation": {
+                            "uri": file,
+                            "uriBaseId": "%SRCROOT%"
+                        },
+                        "region": {
+                            "startLine": 1
+                        }
+                    }
+                }]
+            }));
+        }
         let sarif = crate::commands::sarif::build_sarif_log(
             "sanctifier",
             env!("CARGO_PKG_VERSION"),
@@ -453,7 +527,24 @@ pub(crate) fn run_analysis(args: AnalyzeArgs) -> anyhow::Result<bool> {
         if collision_total == 0 {
             println!("No storage key collisions found.");
         }
+        for (file, message) in &parse_errors {
+            eprintln!(
+                "{} failed to parse {}: {}",
+                "ERROR:".red().bold(),
+                file,
+                message
+            );
+        }
         println!("\nStatic analysis complete.");
+    }
+
+    if !parse_errors.is_empty() {
+        let files: Vec<&str> = parse_errors.iter().map(|(f, _)| f.as_str()).collect();
+        anyhow::bail!(
+            "failed to parse {} file(s): {} — results are incomplete",
+            parse_errors.len(),
+            files.join(", ")
+        );
     }
 
     Ok(total > 0)
@@ -500,16 +591,32 @@ fn stream_ndjson(args: &AnalyzeArgs) -> anyhow::Result<bool> {
     // directory-walk order (every line already carries its own `file` field,
     // so a streaming consumer isn't harmed by that reordering).
     let write_error: std::sync::Mutex<Option<std::io::Error>> = std::sync::Mutex::new(None);
+    let parse_errors: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
     rs_files.par_iter().for_each(|file_path| {
         let content = match fs::read_to_string(file_path) {
             Ok(c) => c,
             Err(_) => return,
         };
         let file_str = file_path.display().to_string();
+        let mut out = stdout.lock();
+        if let Some(err) = parse_error(&content) {
+            parse_errors
+                .lock()
+                .unwrap()
+                .push((file_str.clone(), err.clone()));
+            let line = serde_json::json!({
+                "event": "parse_error",
+                "file": file_str,
+                "message": err,
+            });
+            if let Err(e) = writeln!(out, "{}", line) {
+                *write_error.lock().unwrap() = Some(e);
+            }
+            return;
+        }
         let violations = registry.run_all(&content);
 
         // Lock stdout once per file so all findings from this file are contiguous.
-        let mut out = stdout.lock();
         for v in violations {
             total.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let line = serde_json::json!({
@@ -536,6 +643,7 @@ fn stream_ndjson(args: &AnalyzeArgs) -> anyhow::Result<bool> {
     let total = total.load(std::sync::atomic::Ordering::Relaxed);
 
     let duration_ms = start.elapsed().as_millis() as u64;
+    let parse_errors = parse_errors.into_inner().unwrap();
     let mut out = stdout.lock();
     writeln!(
         out,
@@ -543,10 +651,21 @@ fn stream_ndjson(args: &AnalyzeArgs) -> anyhow::Result<bool> {
         serde_json::json!({
             "event": "done",
             "total_findings": total,
+            "parse_errors": parse_errors.len(),
             "duration_ms": duration_ms,
         })
     )?;
     out.flush()?;
+    drop(out);
+
+    if !parse_errors.is_empty() {
+        let files: Vec<&str> = parse_errors.iter().map(|(f, _)| f.as_str()).collect();
+        anyhow::bail!(
+            "failed to parse {} file(s): {} — results are incomplete",
+            parse_errors.len(),
+            files.join(", ")
+        );
+    }
 
     Ok(total > 0)
 }
@@ -588,6 +707,11 @@ pub(crate) fn analyze_single_file(
         file_path: file_name.to_string(),
         ..Default::default()
     };
+
+    if let Some(err) = parse_error(content) {
+        res.parse_error = Some(err);
+        return res;
+    }
 
     let mut c = analyzer.scan_storage_collisions(content);
     for i in &mut c {

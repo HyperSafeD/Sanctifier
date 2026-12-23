@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Severity level for findings.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
 pub enum FindingSeverity {
     /// Critical severity - immediate security risk
     Critical,
@@ -19,6 +19,25 @@ pub enum FindingSeverity {
     Low,
     /// Informational - no immediate risk
     Info,
+}
+
+impl<'de> Deserialize<'de> for FindingSeverity {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let raw = String::deserialize(deserializer)?;
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "critical" => Ok(Self::Critical),
+            "high" => Ok(Self::High),
+            "medium" => Ok(Self::Medium),
+            "low" => Ok(Self::Low),
+            "info" | "informational" => Ok(Self::Info),
+            other => Err(serde::de::Error::custom(format!(
+                "invalid severity `{other}`: expected one of critical, high, medium, low, info"
+            ))),
+        }
+    }
 }
 
 /// Analysis timed out for a file (see `--timeout`).
