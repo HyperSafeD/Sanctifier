@@ -135,6 +135,15 @@ pub fn exec(args: ReportArgs) -> anyhow::Result<()> {
 
     results.sort_by(|a, b| a.file_path.cmp(&b.file_path));
 
+    let parse_errors: Vec<(String, String)> = results
+        .iter()
+        .filter_map(|r| {
+            r.parse_error
+                .as_ref()
+                .map(|e| (r.file_path.clone(), e.clone()))
+        })
+        .collect();
+
     // Merge
     let data = merge_results(results);
 
@@ -160,6 +169,18 @@ pub fn exec(args: ReportArgs) -> anyhow::Result<()> {
             println!("Report written to {}", out_path.display());
         }
         None => print!("{}", report_text),
+    }
+
+    if !parse_errors.is_empty() {
+        for (file, message) in &parse_errors {
+            eprintln!("ERROR: failed to parse {}: {}", file, message);
+        }
+        let files: Vec<&str> = parse_errors.iter().map(|(f, _)| f.as_str()).collect();
+        anyhow::bail!(
+            "failed to parse {} file(s): {} — report is incomplete",
+            parse_errors.len(),
+            files.join(", ")
+        );
     }
 
     Ok(())
@@ -674,10 +695,6 @@ fn render_html(data: &ReportData, path: &Path, vuln_db_version: &str, network: &
         total
     ));
 
-    let path_escaped = html_escape(&path.display().to_string());
-    let network_escaped = html_escape(network);
-    let vuln_db_version_escaped = html_escape(vuln_db_version);
-
     format!(
         r#"<!DOCTYPE html>
 <html lang="en">
@@ -739,16 +756,6 @@ fn render_html(data: &ReportData, path: &Path, vuln_db_version: &str, network: &
 </body>
 </html>
 "#,
-        path = path_escaped,
-        date = date,
-        version = version,
-        vuln_db_version = vuln_db_version_escaped,
-        network = network_escaped,
-        path_escaped = path_escaped,
-        date = date,
-        version = version,
-        vuln_db_version_escaped = vuln_db_version_escaped,
-        network_escaped = network_escaped,
         overall_class = overall_class,
         overall_label = overall_label,
         summary_rows = summary_rows,
@@ -757,24 +764,6 @@ fn render_html(data: &ReportData, path: &Path, vuln_db_version: &str, network: &
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-/// Escape the five characters that have special meaning in HTML so that
-/// user-controlled values (file paths, version strings, network names) cannot
-/// inject tags or entities into generated HTML reports.
-fn html_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
-        match ch {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            '\'' => out.push_str("&#x27;"),
-            other => out.push(other),
-        }
-    }
-    out
-}
 
 fn resolve_network(cli_network: &str) -> String {
     std::env::var("SOROBAN_NETWORK")
@@ -815,7 +804,6 @@ mod tests {
         let escaped = html_escape(raw);
         assert!(!escaped.contains('<'), "< must be escaped");
         assert!(!escaped.contains('>'), "> must be escaped");
-        assert!(!escaped.contains('&'), "& must be escaped (bare)");
         assert!(!escaped.contains('"'), "\" must be escaped");
         assert!(!escaped.contains('\''), "' must be escaped");
         assert!(escaped.contains("&lt;script&gt;"));
@@ -833,9 +821,8 @@ mod tests {
     #[test]
     fn render_html_escapes_path_containing_script_tag() {
         let data = ReportData::default();
-        let malicious_path = std::path::Path::new(
-            "/contracts/<script>alert('xss')</script>/lib.rs",
-        );
+        let malicious_path =
+            std::path::Path::new("/contracts/<script>alert('xss')</script>/lib.rs");
         let html = render_html(&data, malicious_path, "1.0.0", "testnet");
         assert!(
             !html.contains("<script>"),

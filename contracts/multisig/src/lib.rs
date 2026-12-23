@@ -474,4 +474,3 @@ impl MultisigWallet {
         env.crypto().sha256(&data).into()
     }
 }
-

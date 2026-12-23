@@ -125,14 +125,14 @@ impl OracleContract {
 
     /// Heartbeat function for monitoring the oracle's health.
     /// Emits an event containing the last update timestamp and time elapsed since last update.
-    /// 
+    ///
     /// Monitoring systems should call this periodically to:
     /// - Track if the price feeder is still active
     /// - Alert when time_since_update exceeds acceptable thresholds
     /// - Verify the oracle is operational
     ///
     /// # Monitoring Integration
-    /// 
+    ///
     /// Example monitoring setup:
     /// 1. Call `heartbeat()` every 60 seconds
     /// 2. Listen for `heartbeat` events
@@ -175,7 +175,7 @@ impl OracleContract {
     }
 
     /// Check if the oracle is alive (has recent data).
-    /// 
+    ///
     /// Returns `true` if the oracle has price data that is newer than `max_age` seconds,
     /// `false` otherwise.
     ///

@@ -44,7 +44,7 @@ fn run_with_config(format: &str) -> Value {
     .unwrap();
 
     let config = Config::from_file(&config_path).expect("config should load");
-    assert_eq!(config.paths(), &[contract.clone()]);
+    assert_eq!(config.paths(), std::slice::from_ref(&contract));
     assert_eq!(config.output_format(), format);
 
     let output = Command::cargo_bin("sanctifier")
@@ -58,8 +58,8 @@ fn run_with_config(format: &str) -> Value {
 
     assert_eq!(
         output.status.code(),
-        Some(1),
-        "the vulnerable fixture should produce findings, not a CLI/runtime error: {}",
+        Some(0),
+        "without --exit-code or --profile, findings do not fail the run; stderr: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     serde_json::from_slice(&output.stdout).expect("machine-readable output must be valid JSON")

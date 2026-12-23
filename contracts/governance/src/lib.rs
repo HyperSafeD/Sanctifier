@@ -89,7 +89,7 @@ pub enum Error {
     /// `targets`, `functions`, and `args` do not all have the same length.
     MismatchedProposalArrays = 10,
     /// Proposal parameters are invalid.
-    InvalidProposal = 10,
+    InvalidProposal = 11,
 }
 
 #[contracttype]
@@ -417,13 +417,6 @@ impl GovernorContract {
         // storage surfaces as `NotInitialized` rather than a trap.
         let config = load_config(&env)?;
         let mut proposal = load_proposal(&env, proposal_id)?;
-    pub fn execute(env: Env, caller: Address, proposal_id: u32) {
-        caller.require_auth_for_args((proposal_id,).into_val(&env));
-        let mut proposal: Proposal = env
-            .storage()
-            .persistent()
-            .get(&DataKey::Proposal(proposal_id))
-            .unwrap_or_else(|| env.panic_with_error(Error::ProposalNotFound));
 
         let state = Self::state(env.clone(), proposal_id)?;
         if proposal.executed || state != ProposalState::Queued {
@@ -592,12 +585,8 @@ fn validate_proposal_arrays(
 }
 
 /// Returns the `i`-th (target, function, args) action of a proposal, or
-/// [`Error::MismatchedProposalArrays`] if the three action vectors have
-/// mismatched lengths.
+/// [`Error::InvalidProposal`] if `i` is out of bounds.
 fn proposal_action(proposal: &Proposal, i: u32) -> Result<(Address, Symbol, Vec<Val>), Error> {
-    let target = proposal.targets.get(i).ok_or(Error::MismatchedProposalArrays)?;
-    let function = proposal.functions.get(i).ok_or(Error::MismatchedProposalArrays)?;
-    let args = proposal.args.get(i).ok_or(Error::MismatchedProposalArrays)?;
     let target = proposal.targets.get(i).ok_or(Error::InvalidProposal)?;
     let function = proposal.functions.get(i).ok_or(Error::InvalidProposal)?;
     let args = proposal.args.get(i).ok_or(Error::InvalidProposal)?;

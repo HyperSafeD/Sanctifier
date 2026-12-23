@@ -212,7 +212,6 @@ export default function ScanPage() {
                   ? "border-emerald-500/50 bg-emerald-500/5"
                   : "border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700"
               }`}
-              aria-label="Choose a Soroban contract source file to scan"
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}

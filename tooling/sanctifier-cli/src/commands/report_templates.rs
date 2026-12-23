@@ -328,8 +328,14 @@ mod tests {
     fn html_escape_neutralises_script_injection() {
         let malicious = r#"<script>alert('xss')</script>"#;
         let escaped = html_escape(malicious);
-        assert!(!escaped.contains('<'), "escaped output must not contain '<'");
-        assert!(!escaped.contains('>'), "escaped output must not contain '>'");
+        assert!(
+            !escaped.contains('<'),
+            "escaped output must not contain '<'"
+        );
+        assert!(
+            !escaped.contains('>'),
+            "escaped output must not contain '>'"
+        );
         assert!(escaped.contains("&lt;script&gt;"));
     }
 

@@ -84,7 +84,7 @@ async fn handle_analyze(body: serde_json::Value, state: AppState) -> Result<impl
         .or_else(|| body.get("code"))
         .and_then(|v| v.as_str())
         .map(|s| s.to_string())
-        .ok_or_else(|| warp::reject::reject())?;
+        .ok_or_else(warp::reject::reject)?;
 
     // Check cache
     let cache_key = format!("{:x}", md5::compute(&source));

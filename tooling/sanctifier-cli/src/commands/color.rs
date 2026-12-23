@@ -17,8 +17,7 @@ static NO_COLOR: AtomicBool = AtomicBool::new(false);
 /// 5. Stdout TTY auto-detection: colour is disabled when stdout is not connected to a
 ///    terminal (e.g. piped to a file, `grep`, CI log parser, or `webhook.rs`).
 pub fn init(cli_no_color: bool) {
-    let clicolor_force = std::env::var("CLICOLOR_FORCE")
-        .is_ok_and(|v| !v.is_empty() && v != "0");
+    let clicolor_force = std::env::var("CLICOLOR_FORCE").is_ok_and(|v| !v.is_empty() && v != "0");
 
     let no_color = cli_no_color
         || std::env::var("NO_COLOR").is_ok_and(|v| !v.is_empty())
@@ -33,12 +32,14 @@ pub fn set_no_color(v: bool) {
     NO_COLOR.store(v, Ordering::Relaxed);
     // Propagate to the `colored` crate so any direct `.red().to_string()` calls
     // that bypass our wrappers also honour the setting.
-    // `set_override(false)` = always strip ANSI codes; `unset_override()` = let
-    // `colored` decide (it will re-check the TTY on each call).
+    // `set_override(false)` = always strip ANSI codes. When colour is enabled
+    // we force `colored` on rather than letting it re-detect the TTY: `init()`
+    // has already accounted for TTY/env, and a captured/piped stdout would
+    // otherwise silently strip the ANSI codes this flag says to emit.
     if v {
         colored::control::set_override(false);
     } else {
-        colored::control::unset_override();
+        colored::control::set_override(true);
     }
 }
 
@@ -203,6 +204,16 @@ pub fn bright_yellow(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::{Mutex, MutexGuard};
+
+    /// The colour flag and `colored`'s override are process-global, so every
+    /// test that mutates them must hold this lock; otherwise parallel tests
+    /// race and observe each other's state.
+    static TEST_LOCK: Mutex<()> = Mutex::new(());
+
+    fn lock() -> MutexGuard<'static, ()> {
+        TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+    }
 
     fn reset() {
         set_no_color(false);
@@ -210,6 +221,7 @@ mod tests {
 
     #[test]
     fn set_no_color_true_disables_wrappers() {
+        let _guard = lock();
         set_no_color(true);
         assert_eq!(red("hello"), "hello");
         assert_eq!(green("ok"), "ok");
@@ -219,6 +231,7 @@ mod tests {
 
     #[test]
     fn set_no_color_false_re_enables_wrappers() {
+        let _guard = lock();
         set_no_color(true);
         set_no_color(false);
         // When colour is on the wrappers return ANSI-decorated strings, which
@@ -229,6 +242,7 @@ mod tests {
 
     #[test]
     fn no_color_env_disables_color() {
+        let _guard = lock();
         // Temporarily set NO_COLOR, call init, assert wrappers strip ANSI.
         // We use a scoped override rather than actually mutating env state so
         // parallel tests are unaffected.
@@ -245,6 +259,7 @@ mod tests {
 
     #[test]
     fn green_check_returns_ok_when_no_color() {
+        let _guard = lock();
         set_no_color(true);
         assert_eq!(green_check(), "[OK]");
         reset();
@@ -252,6 +267,7 @@ mod tests {
 
     #[test]
     fn red_cross_returns_fail_when_no_color() {
+        let _guard = lock();
         set_no_color(true);
         assert_eq!(red_cross(), "[FAIL]");
         reset();
@@ -259,6 +275,7 @@ mod tests {
 
     #[test]
     fn yellow_warning_returns_warn_when_no_color() {
+        let _guard = lock();
         set_no_color(true);
         assert_eq!(yellow_warning(), "[WARN]");
         reset();
@@ -266,6 +283,7 @@ mod tests {
 
     #[test]
     fn blue_info_returns_info_when_no_color() {
+        let _guard = lock();
         set_no_color(true);
         assert_eq!(blue_info(), "[INFO]");
         reset();
@@ -273,12 +291,16 @@ mod tests {
 
     #[test]
     fn colored_crate_override_set_to_false_when_no_color() {
+        let _guard = lock();
         // When set_no_color(true) the `colored` crate must have its override set
         // to `false` (strip ANSI) so direct uses of `.red().to_string()` also
         // produce plain text.
         set_no_color(true);
         let s = "plain".red().to_string();
-        assert!(!s.contains('\x1b'), "ANSI codes must be absent when no-color is set");
+        assert!(
+            !s.contains('\x1b'),
+            "ANSI codes must be absent when no-color is set"
+        );
         reset();
     }
 }
