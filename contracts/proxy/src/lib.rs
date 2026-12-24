@@ -60,6 +60,8 @@
 
 #[cfg(feature = "security-disclaimers")]
 use security_disclaimers::{DisclaimerCategory, SecurityLevel};
+#[cfg(not(feature = "security-disclaimers"))]
+use soroban_sdk::contracttype;
 use soroban_sdk::{
     contract, contracterror, contractimpl, symbol_short, Address, BytesN, Env, Symbol,
 };
