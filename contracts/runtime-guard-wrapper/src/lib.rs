@@ -187,8 +187,10 @@ impl RuntimeGuardWrapper {
             ),
         );
 
-        // Initialize counters (lazy vectors will be allocated on first write)
-        env.storage().persistent().set(&INVARIANTS_CHECKED, &0u32);
+        // Initialize counters (lazy vectors will be allocated on first write).
+        // Per-call state lives in temporary storage so a failed invocation
+        // rolls its stats back with the rest of its storage changes (#1669).
+        env.storage().temporary().set(&INVARIANTS_CHECKED, &0u32);
 
         // Store version with short key
         env.storage()
@@ -268,6 +270,14 @@ impl RuntimeGuardWrapper {
     /// **Gas optimization**: Direct counter increment without extra reads.
     #[inline]
     fn post_execution_guards(env: Env) -> Result<(), RuntimeGuardError> {
+        let checked: u32 = env
+            .storage()
+            .temporary()
+            .get(&INVARIANTS_CHECKED)
+            .unwrap_or(0);
+        env.storage()
+            .temporary()
+            .set(&INVARIANTS_CHECKED, &checked.saturating_add(1));
         Self::emit_guard_event(
             env,
             event_fixtures::EVENT_POST_EXEC_GUARD,
@@ -443,7 +453,9 @@ impl RuntimeGuardWrapper {
             .get(&GUARD_FAILURES)
             .unwrap_or_else(|| Vec::new(&env));
 
-        (0, call_log.len(), guard_failures.len())
+        let invariants_checked: u32 = temporary.get(&INVARIANTS_CHECKED).unwrap_or(0);
+
+        (invariants_checked, call_log.len(), guard_failures.len())
     }
 
     /// Health check with optimized storage reads.
