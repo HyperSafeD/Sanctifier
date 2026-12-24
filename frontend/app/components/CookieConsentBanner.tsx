@@ -58,7 +58,7 @@ const defaultPreferences: ConsentPreferences = {
  * @param category - 'necessary' | 'analytics'
  * @returns boolean
  */
-export function hasConsent(category: keyof ConsentPreferences): boolean {
+export function hasConsent(category: "necessary" | "analytics"): boolean {
   if (typeof window === "undefined") return false;
   if (category === "necessary") return true; // Always allowed
 
