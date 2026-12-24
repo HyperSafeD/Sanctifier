@@ -46,6 +46,7 @@ if ! check_tool "rustc"; then
     if confirm "Would you like to install Rust via rustup.rs?"; then
         echo "Installing Rust..."
         curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+        # shellcheck source=/dev/null
         source "$HOME/.cargo/env"
     else
         echo -e "${RED}Please install Rust manually: https://rustup.rs/${NC}"

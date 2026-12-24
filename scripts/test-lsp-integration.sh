@@ -5,6 +5,7 @@
 set -e
 
 BINARY="./target/debug/sanctifier"
+# shellcheck disable=SC2034  # kept for manual runs
 TEST_RESULT=0
 
 echo "Testing Sanctifier LSP Server"
@@ -26,6 +27,7 @@ fi
 # Test 3: Create a simple test that uses the analyzers (which LSP uses)
 echo ""
 echo "Testing analyzers (used by LSP)..."
+# shellcheck disable=SC2034  # fixture kept for manual inspection
 TEST_CONTRACT=$(cat << 'RUST'
 #[contractimpl]
 impl MyContract {
