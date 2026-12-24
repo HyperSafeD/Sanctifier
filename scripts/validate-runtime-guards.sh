@@ -82,7 +82,7 @@ test_health_check() {
         --network "$NETWORK" \
         -- health_check 2>&1 || echo "failed")
     
-    if echo "$result" | grep -q "true"; then
+    if grep -q "true" <<< "$result"; then
         pass_test "Health Check"
         return 0
     else
@@ -102,7 +102,7 @@ test_get_stats() {
         --network "$NETWORK" \
         -- get_stats 2>&1 || echo "failed")
     
-    if echo "$result" | grep -qE "[0-9]+"; then
+    if grep -qE "[0-9]+" <<< "$result"; then
         pass_test "Get Statistics"
         return 0
     else
@@ -143,7 +143,7 @@ test_event_emission() {
         --network "$NETWORK" \
         --id "$contract_id" 2>&1 || echo "")
     
-    if [ -n "$result" ] && echo "$result" | grep -q "guard"; then
+    if [ -n "$result" ] && grep -q "guard" <<< "$result"; then
         pass_test "Event Emission"
         return 0
     else
@@ -159,10 +159,12 @@ test_storage_accessibility() {
     local contract_id=$1
     
     # Verify that contract storage is accessible
-    if soroban contract read \
+    local read_output
+    read_output=$(soroban contract read \
         --id "$contract_id" \
         --network "$NETWORK" \
-        --key instance 2>&1 | grep -q "0x"; then
+        --key instance 2>&1 || true)
+    if grep -q "0x" <<< "$read_output"; then
         pass_test "Storage Accessibility"
         return 0
     else
@@ -213,7 +215,7 @@ test_error_handling() {
         --network "$NETWORK" \
         -- execute_guarded invalid_function 2>&1 || echo "handled")
     
-    if echo "$result" | grep -q "handled\|error"; then
+    if grep -q "handled\|error" <<< "$result"; then
         pass_test "Error Handling"
         return 0
     else
@@ -229,7 +231,7 @@ test_concurrent_operations() {
     
     # Simulate concurrent health checks
     local success_count=0
-    for i in {1..3}; do
+    for _ in {1..3}; do
         if (soroban contract invoke \
             --id "$contract_id" \
             --network "$NETWORK" \

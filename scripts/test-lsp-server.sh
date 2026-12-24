@@ -104,7 +104,7 @@ if command -v ps &> /dev/null; then
     sleep 0.1
     
     if ps -p $SERVER_PID &> /dev/null; then
-        MEM=$(ps aux | grep $SERVER_PID | grep -v grep | awk '{print $6}')
+        MEM=$(ps -o rss= -p "$SERVER_PID" | tr -d ' ')
         echo -e "Initial memory footprint: ${MEM} KB"
         
         if [ "$MEM" -lt 100000 ]; then

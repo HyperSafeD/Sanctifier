@@ -58,7 +58,10 @@ parse_args() {
 # ── Validate environment ─────────────────────────────────────────────────────────
 validate_env() {
     if [[ -f "${PROJECT_ROOT}/.env.local" ]]; then
-        set -a; source "${PROJECT_ROOT}/.env.local"; set +a
+        set -a
+        # shellcheck source=/dev/null
+        source "${PROJECT_ROOT}/.env.local"
+        set +a
     fi
 
     if [[ -z "${SOROBAN_SECRET_KEY:-}" ]]; then
