@@ -55,9 +55,8 @@ fn write_clean_contract(dir: &std::path::Path) -> std::path::PathBuf {
 /// Decode stdout bytes to a `serde_json::Value`, panicking on failure.
 fn parse_json_stdout(bytes: &[u8]) -> Value {
     let text = String::from_utf8(bytes.to_vec()).expect("stdout must be UTF-8");
-    serde_json::from_str(&text).unwrap_or_else(|e| {
-        panic!("stdout is not valid JSON ({e}):\n---\n{text}\n---")
-    })
+    serde_json::from_str(&text)
+        .unwrap_or_else(|e| panic!("stdout is not valid JSON ({e}):\n---\n{text}\n---"))
 }
 
 // ── main() bootstrapping ─────────────────────────────────────────────────────
@@ -180,10 +179,7 @@ fn main_mock_workspace_json_contains_auth_gap_violation() {
         "auth_gap violation must carry a location"
     );
     assert!(
-        auth_gap["location"]
-            .as_str()
-            .unwrap()
-            .contains("set_admin"),
+        auth_gap["location"].as_str().unwrap().contains("set_admin"),
         "auth_gap location should reference the vulnerable function"
     );
 }
@@ -264,10 +260,7 @@ fn main_mock_workspace_sarif_contains_auth_gap_result() {
     assert!(output.status.success(), "sarif output should exit 0");
 
     let json = parse_json_stdout(&output.stdout);
-    assert_eq!(
-        json["version"], "2.1.0",
-        "SARIF version must be 2.1.0"
-    );
+    assert_eq!(json["version"], "2.1.0", "SARIF version must be 2.1.0");
 
     let results = json["runs"][0]["results"]
         .as_array()
@@ -338,8 +331,7 @@ fn main_sarif_tool_driver_name_is_sanctifier() {
 
     let json = parse_json_stdout(&output.stdout);
     assert_eq!(
-        json["runs"][0]["tool"]["driver"]["name"],
-        "sanctifier",
+        json["runs"][0]["tool"]["driver"]["name"], "sanctifier",
         "tool.driver.name must be 'sanctifier'"
     );
 }
@@ -417,10 +409,13 @@ fn main_ndjson_format_emits_done_event_as_last_line() {
 
     let stdout = String::from_utf8(output.stdout).unwrap();
     let lines: Vec<&str> = stdout.lines().collect();
-    assert!(!lines.is_empty(), "ndjson output must have at least one line");
+    assert!(
+        !lines.is_empty(),
+        "ndjson output must have at least one line"
+    );
 
-    let last: Value = serde_json::from_str(lines.last().unwrap())
-        .expect("last NDJSON line must be valid JSON");
+    let last: Value =
+        serde_json::from_str(lines.last().unwrap()).expect("last NDJSON line must be valid JSON");
 
     assert_eq!(
         last["event"], "done",

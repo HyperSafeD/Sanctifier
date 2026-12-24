@@ -287,10 +287,11 @@ describe("ScanPage", () => {
       await user.upload(fileInput, rustFile);
       expect(screen.getByText("contract.rs")).toBeInTheDocument();
 
-      // Test with different extension (should still work as browser handles accept attribute)
+      // Non-.rs files are rejected: the previous selection stays active.
       const otherFile = createMockFile("contract.txt");
       fireEvent.change(fileInput, { target: { files: [otherFile] } });
-      expect(screen.getByText("contract.txt")).toBeInTheDocument();
+      expect(screen.queryByText("contract.txt")).not.toBeInTheDocument();
+      expect(screen.getByText("contract.rs")).toBeInTheDocument();
     });
 
     it("maintains file selection after component re-render", async () => {
@@ -518,7 +519,7 @@ describe("ScanPage", () => {
       const terminalLogs = screen.getByTestId("terminal-logs");
       expect(terminalLogs.textContent).toContain("Starting analysis for test.rs");
       expect(terminalLogs.textContent).toContain("Uploading contract to analysis engine");
-      expect(terminalLogs.textContent).toContain("Analysis complete. Found 3 potential issues");
+      expect(terminalLogs.textContent).toContain("Analysis complete for test.rs. Found 3 potential issues");
       expect(terminalLogs.textContent).toContain("SUCCESS: Security report generated");
     });
 

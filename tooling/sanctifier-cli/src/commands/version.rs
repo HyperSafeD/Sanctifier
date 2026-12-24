@@ -23,7 +23,7 @@ pub fn exec(args: VersionArgs) -> anyhow::Result<()> {
             }))?
         );
     } else {
-        println!("sanctifier {}", version);
+        println!("Sanctifier {}", version);
         println!("commit: {}", &git_sha[..12]);
         println!("build date: {}", build_date);
     }

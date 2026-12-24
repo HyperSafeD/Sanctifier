@@ -82,18 +82,12 @@ impl<'a> ReentrancyGuard<'a> {
         if status != 0 {
             panic!("reentrancy detected");
         }
-        self.env
-            .storage()
-            .instance()
-            .set(&StorageKey::Guard, &1u32);
+        self.env.storage().instance().set(&StorageKey::Guard, &1u32);
     }
 
     /// Exit a reentrancy-protected section.
     pub fn exit(&self) {
-        self.env
-            .storage()
-            .instance()
-            .set(&StorageKey::Guard, &0u32);
+        self.env.storage().instance().set(&StorageKey::Guard, &0u32);
     }
 }
 

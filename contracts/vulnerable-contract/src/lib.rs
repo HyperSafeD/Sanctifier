@@ -1,6 +1,6 @@
 #![cfg_attr(feature = "test-fixtures", no_std)]
 #![cfg(any(test, kani, feature = "test-fixtures"))]
-use soroban_sdk::{contract, contractimpl, contracttype, symbol_short, Env, Symbol};
+use soroban_sdk::{contract, contractimpl, contracttype, symbol_short, Address, Env};
 
 /// Typed payload for the `admin_set` event (issue #1445), matching the
 /// `contracttype` + `events().publish((topic,), data)` convention already
@@ -10,7 +10,7 @@ use soroban_sdk::{contract, contractimpl, contracttype, symbol_short, Env, Symbo
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AdminSetEvent {
-    pub new_admin: Symbol,
+    pub new_admin: Address,
 }
 
 /// Storage keys using contracttype enum to prevent collisions.
@@ -72,7 +72,7 @@ pub struct VulnerableContract;
 impl VulnerableContract {
     // ❌ SECURITY FLAW: Missing authentication!
     // Anyone can call this and overwrite the admin.
-    pub fn set_admin(env: Env, new_admin: Symbol) {
+    pub fn set_admin(env: Env, new_admin: Address) {
         env.storage().instance().set(&StorageKey::Admin, &new_admin);
         env.events().publish(
             (symbol_short!("admin_set"),),
@@ -82,14 +82,15 @@ impl VulnerableContract {
         );
     }
 
-    // ✅ Secure version with proper authentication
-    pub fn set_admin_secure(env: Env, new_admin: Symbol) {
-        let _admin: Symbol = env
+    // ✅ Secure version with proper authentication: the stored admin must
+    // authorize the call before the admin key can be rotated.
+    pub fn set_admin_secure(env: Env, new_admin: Address) {
+        let admin: Address = env
             .storage()
             .instance()
             .get(&StorageKey::Admin)
             .expect("Admin not set");
-        // env.require_auth(&admin); // Assume we can verify this if it were an Address
+        admin.require_auth();
         env.storage().instance().set(&StorageKey::Admin, &new_admin);
         env.events().publish(
             (symbol_short!("admin_set"),),
@@ -100,12 +101,12 @@ impl VulnerableContract {
     }
 
     /// Get current admin (demonstrates key reuse safety)
-    pub fn get_admin(env: Env) -> Option<Symbol> {
+    pub fn get_admin(env: Env) -> Option<Address> {
         env.storage().instance().get(&StorageKey::Admin)
     }
 
     /// Initialize admin (demonstrates proper setup pattern)
-    pub fn init_admin(env: Env, admin: Symbol) {
+    pub fn init_admin(env: Env, admin: Address) {
         // Check if already initialized to prevent re-initialization
         if env.storage().instance().has(&StorageKey::Admin) {
             panic!("Admin already initialized");
@@ -371,6 +372,7 @@ mod verification {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use soroban_sdk::testutils::Address as _;
     use soroban_sdk::Env;
 
     #[test]
@@ -380,7 +382,7 @@ mod tests {
         let client = VulnerableContractClient::new(&env, &contract_id);
 
         // Test that different keys don't collide
-        let admin1 = symbol_short!("alice");
+        let admin1 = Address::generate(&env);
         client.init_admin(&admin1);
 
         let retrieved_admin = client.get_admin();
@@ -394,12 +396,42 @@ mod tests {
         let contract_id = env.register_contract(None, VulnerableContract);
         let client = VulnerableContractClient::new(&env, &contract_id);
 
-        let admin1 = symbol_short!("alice");
+        let admin1 = Address::generate(&env);
         client.init_admin(&admin1);
 
         // Second initialization should fail
-        let admin2 = symbol_short!("bob");
+        let admin2 = Address::generate(&env);
         client.init_admin(&admin2);
     }
-}
 
+    #[test]
+    fn test_set_admin_secure_requires_admin_auth() {
+        let env = Env::default();
+        let contract_id = env.register_contract(None, VulnerableContract);
+        let client = VulnerableContractClient::new(&env, &contract_id);
+
+        let admin = Address::generate(&env);
+        let new_admin = Address::generate(&env);
+        client.init_admin(&admin);
+
+        // No authorization mocked: the stored admin has not approved the call.
+        let res = client.try_set_admin_secure(&new_admin);
+        assert!(res.is_err(), "set_admin_secure must require admin auth");
+        assert_eq!(client.get_admin(), Some(admin));
+    }
+
+    #[test]
+    fn test_set_admin_secure_with_admin_auth() {
+        let env = Env::default();
+        env.mock_all_auths();
+        let contract_id = env.register_contract(None, VulnerableContract);
+        let client = VulnerableContractClient::new(&env, &contract_id);
+
+        let admin = Address::generate(&env);
+        let new_admin = Address::generate(&env);
+        client.init_admin(&admin);
+
+        client.set_admin_secure(&new_admin);
+        assert_eq!(client.get_admin(), Some(new_admin));
+    }
+}

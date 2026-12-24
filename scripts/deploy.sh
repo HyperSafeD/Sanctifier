@@ -9,7 +9,6 @@ RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
-CYAN='\033[0;36m'
 NC='\033[0m'
 
 log_info()    { echo -e "${BLUE}[INFO]${NC}  $*"; }
@@ -58,7 +57,10 @@ parse_args() {
 # ── Validate environment ─────────────────────────────────────────────────────────
 validate_env() {
     if [[ -f "${PROJECT_ROOT}/.env.local" ]]; then
-        set -a; source "${PROJECT_ROOT}/.env.local"; set +a
+        set -a
+        # shellcheck source=/dev/null
+        source "${PROJECT_ROOT}/.env.local"
+        set +a
     fi
 
     if [[ -z "${SOROBAN_SECRET_KEY:-}" ]]; then

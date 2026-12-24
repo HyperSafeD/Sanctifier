@@ -185,14 +185,14 @@ test.describe("ARIA labels and roles", () => {
   test("all interactive elements have accessible names", async ({ page }) => {
     await page.goto("/dashboard");
 
-    const violations = await new AxeBuilder({ page })
+    const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa"])
       .analyze();
 
     // Check for button-name, link-name, and label violations
-    const namingViolations = violations.filter(v => 
-      v.id === 'button-name' || 
-      v.id === 'link-name' || 
+    const namingViolations = results.violations.filter((v) =>
+      v.id === 'button-name' ||
+      v.id === 'link-name' ||
       v.id === 'label'
     );
 

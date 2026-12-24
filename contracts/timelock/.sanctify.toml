@@ -26,13 +26,13 @@ strict_mode = true
 [[custom_rules]]
 name = "missing_delay_check"
 pattern = 'execute_unsafe'
-severity = "error"
+severity = "high"
 message = "Use execute() with delay enforcement instead of execute_unsafe() which bypasses timelock"
 
 [[custom_rules]]
 name = "hardcoded_delay"
 pattern = '(3600|7200|86400)\s*(?://|as)'
-severity = "warning"
+severity = "medium"
 message = "Consider using a configurable delay via update_delay() instead of hardcoding seconds"
 
 # Ignore test files and build artifacts

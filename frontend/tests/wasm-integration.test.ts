@@ -21,7 +21,7 @@ describe("WASM Package Integration", () => {
 
     const authFinding = findings.find(f => f.code === "S001");
     expect(authFinding).toBeDefined();
-    expect(authFinding).toHaveProperty("message");
+    expect(authFinding).toHaveProperty("title");
     expect(authFinding).toHaveProperty("location");
   });
 
