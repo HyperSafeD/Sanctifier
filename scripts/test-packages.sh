@@ -40,7 +40,7 @@ command_exists() {
 check_version() {
   local actual="$1"
   local expected="$VERSION"
-  if echo "$actual" | grep -q "$expected"; then
+  if grep -q "$expected" <<< "$actual"; then
     echo -e "$PASS Version matches: $actual"
     return 0
   else
@@ -233,7 +233,7 @@ if command_exists winget; then
   check_version "$version_output"
   
   # Verify installation
-  if winget list | grep -q "Sanctifier"; then
+  if grep -q "Sanctifier" <<< "$(winget list)"; then
     echo -e "$PASS Sanctifier found in winget list"
   else
     echo -e "$FAIL Sanctifier not found in winget list"

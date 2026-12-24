@@ -29,8 +29,8 @@ fn test_analyze_valid_contract() {
         .env_remove("RUST_LOG")
         .assert()
         .success()
-        // Progress indicator is written to stderr
-        .stderr(predicates::str::contains("Analyzing"))
+        // Progress indicator is written to stdout in text mode
+        .stdout(predicates::str::contains("Analyzing"))
         .stdout(predicates::str::contains("Static analysis complete."))
         .stdout(predicates::str::contains("No ledger size issues found."))
         .stdout(predicates::str::contains(
@@ -1806,4 +1806,59 @@ impl VulnerableContract {
         json["summary"]["total_findings"].as_u64().unwrap_or(0) > 0,
         "expected findings"
     );
+}
+
+/// A file that fails to parse must be reported loudly and exit non-zero —
+/// never silently reported as "0 findings, exit 0".
+#[test]
+fn test_analyze_unparseable_file_fails_loudly() {
+    let dir = tempdir().unwrap();
+    let broken = dir.path().join("lib.rs");
+    fs::write(&broken, "fn broken( {\n    let x = ;\n}\n").unwrap();
+
+    let output = Command::cargo_bin("sanctifier")
+        .unwrap()
+        .arg("analyze")
+        .arg(&broken)
+        .env_remove("RUST_LOG")
+        .output()
+        .unwrap();
+
+    assert_eq!(
+        output.status.code(),
+        Some(2),
+        "parse failure must exit with ERROR (2), got stdout={} stderr={}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("failed to parse"),
+        "stderr should explain the parse failure, got: {stderr}"
+    );
+}
+
+/// JSON output surfaces parse errors in a dedicated field and summary count.
+#[test]
+fn test_analyze_json_reports_parse_errors() {
+    let dir = tempdir().unwrap();
+    let broken = dir.path().join("lib.rs");
+    fs::write(&broken, "fn broken( {\n").unwrap();
+
+    let output = Command::cargo_bin("sanctifier")
+        .unwrap()
+        .arg("analyze")
+        .arg(&broken)
+        .arg("--format")
+        .arg("json")
+        .env_remove("RUST_LOG")
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(2));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let json: Value = serde_json::from_str(&stdout).expect("stdout must remain valid JSON");
+    assert_eq!(json["summary"]["parse_errors"], 1);
+    assert_eq!(json["parse_errors"].as_array().unwrap().len(), 1);
+    assert!(json["parse_errors"][0]["message"].is_string());
 }

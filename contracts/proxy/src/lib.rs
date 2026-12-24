@@ -60,9 +60,10 @@
 
 #[cfg(feature = "security-disclaimers")]
 use security_disclaimers::{DisclaimerCategory, SecurityLevel};
+#[cfg(not(feature = "security-disclaimers"))]
+use soroban_sdk::contracttype;
 use soroban_sdk::{
-    contract, contractimpl, contracterror, contracttype, symbol_short, Address, BytesN, Env,
-    Symbol,
+    contract, contracterror, contractimpl, symbol_short, Address, BytesN, Env, Symbol,
 };
 
 #[cfg(not(feature = "security-disclaimers"))]
@@ -168,7 +169,9 @@ impl UupsProxy {
         env.storage().instance().set(&VERSION, &1u32);
         env.storage().instance().set(&IMPL_HASH, &impl_hash);
 
-        env.storage().instance().extend_ttl(WEEK_IN_LEDGERS, MONTH_IN_LEDGERS);
+        env.storage()
+            .instance()
+            .extend_ttl(WEEK_IN_LEDGERS, MONTH_IN_LEDGERS);
 
         env.events()
             .publish((symbol_short!("init"),), (admin, 1u32));
@@ -194,7 +197,9 @@ impl UupsProxy {
 
         env.storage().instance().set(&VERSION, &next_version);
         env.storage().instance().set(&IMPL_HASH, &new_wasm);
-        env.storage().instance().extend_ttl(WEEK_IN_LEDGERS, MONTH_IN_LEDGERS);
+        env.storage()
+            .instance()
+            .extend_ttl(WEEK_IN_LEDGERS, MONTH_IN_LEDGERS);
 
         env.events()
             .publish((symbol_short!("upgraded"),), (next_version, new_wasm));
@@ -206,7 +211,9 @@ impl UupsProxy {
     pub fn transfer_admin(env: Env, new_admin: Address) {
         Self::require_admin(&env);
         env.storage().instance().set(&PEND_ADMIN, &new_admin);
-        env.storage().instance().extend_ttl(WEEK_IN_LEDGERS, MONTH_IN_LEDGERS);
+        env.storage()
+            .instance()
+            .extend_ttl(WEEK_IN_LEDGERS, MONTH_IN_LEDGERS);
         env.events().publish((symbol_short!("adm_nom"),), new_admin);
     }
 
@@ -221,7 +228,9 @@ impl UupsProxy {
 
         env.storage().instance().set(&ADMIN, &pending);
         env.storage().instance().remove(&PEND_ADMIN);
-        env.storage().instance().extend_ttl(WEEK_IN_LEDGERS, MONTH_IN_LEDGERS);
+        env.storage()
+            .instance()
+            .extend_ttl(WEEK_IN_LEDGERS, MONTH_IN_LEDGERS);
 
         env.events().publish((symbol_short!("adm_xfer"),), pending);
     }

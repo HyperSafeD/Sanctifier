@@ -55,6 +55,7 @@ export function ScanProvider({ children }: { children: ReactNode }) {
     findings,
     error,
     selectedFile,
+    severityFilter,
     hasRunScan,
     setHasRunScan,
     addLog,

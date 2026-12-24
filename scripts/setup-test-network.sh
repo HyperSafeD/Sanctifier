@@ -10,7 +10,7 @@ if ! docker info > /dev/null 2>&1; then
 fi
 
 # Stop existing container if running
-if docker ps -a --format '{{.Names}}' | grep -q '^soroban-standalone$'; then
+if grep -q '^soroban-standalone$' <<< "$(docker ps -a --format '{{.Names}}')"; then
   echo "Stopping existing soroban-standalone container..."
   docker stop soroban-standalone || true
   docker rm soroban-standalone || true
@@ -30,7 +30,7 @@ echo "Waiting for Soroban RPC to be ready..."
 MAX_ATTEMPTS=30
 ATTEMPT=0
 
-until curl -s http://localhost:8000/health | grep -q "ready"; do
+until grep -q "ready" <<< "$(curl -s http://localhost:8000/health)"; do
   ATTEMPT=$((ATTEMPT + 1))
   if [ $ATTEMPT -ge $MAX_ATTEMPTS ]; then
     echo "❌ Timeout waiting for Soroban RPC"

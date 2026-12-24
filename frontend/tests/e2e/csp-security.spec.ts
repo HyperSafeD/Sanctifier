@@ -44,7 +44,6 @@ test.describe("WASM CSP Security", () => {
       try {
         // @ts-ignore - dynamic import of linked pkg
         // We use dynamic import to catch errors locally
-        // @ts-expect-error - dynamic import of linked pkg
         const wasm = await import("@sanctifier/wasm");
         if (typeof wasm.version === 'function') {
            return { success: true, version: wasm.version() };

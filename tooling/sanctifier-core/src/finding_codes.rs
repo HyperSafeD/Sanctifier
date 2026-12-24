@@ -6,7 +6,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Severity level for findings.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
 pub enum FindingSeverity {
     /// Critical severity - immediate security risk
     Critical,
@@ -19,6 +19,25 @@ pub enum FindingSeverity {
     Low,
     /// Informational - no immediate risk
     Info,
+}
+
+impl<'de> Deserialize<'de> for FindingSeverity {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let raw = String::deserialize(deserializer)?;
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "critical" => Ok(Self::Critical),
+            "high" => Ok(Self::High),
+            "medium" => Ok(Self::Medium),
+            "low" => Ok(Self::Low),
+            "info" | "informational" => Ok(Self::Info),
+            other => Err(serde::de::Error::custom(format!(
+                "invalid severity `{other}`: expected one of critical, high, medium, low, info"
+            ))),
+        }
+    }
 }
 
 /// Analysis timed out for a file (see `--timeout`).
@@ -136,6 +155,43 @@ impl FindingCode {
 /// Returns `None` if the code is not recognised.
 pub fn lookup_finding_code(code: &str) -> Option<FindingCode> {
     all_finding_codes().into_iter().find(|c| c.code == code)
+}
+
+/// Map a rule name (as emitted in `RuleViolation::rule_name`) to its
+/// canonical finding code. Rules without a published code return `None`.
+pub fn code_for_rule_name(rule_name: &str) -> Option<&'static str> {
+    match rule_name {
+        "auth_gap" => Some(AUTH_GAP),
+        "panic_detection" => Some(PANIC_USAGE),
+        "arithmetic_overflow" => Some(ARITHMETIC_OVERFLOW),
+        "ledger_size" => Some(LEDGER_SIZE_RISK),
+        "unhandled_result" => Some(UNHANDLED_RESULT),
+        "reentrancy" => Some(REENTRANCY),
+        "truncation_bounds" => Some(TRUNCATION_BOUNDS),
+        "unsafe_prng" => Some(UNSAFE_PRNG),
+        "unchecked_external_call" => Some(UNCHECKED_EXTERNAL_CALL),
+        "missing_state_event" => Some(MISSING_STATE_EVENT),
+        "instance_storage_misuse" => Some(INSTANCE_STORAGE_MISUSE),
+        "raw_invoke_contract" => Some(RAW_INVOKE_CONTRACT),
+        "shallow_test" => Some(SHALLOW_TEST),
+        "transfer_from_no_allowance" => Some(TRANSFER_FROM_NO_ALLOWANCE),
+        "missing_ttl_bump" => Some(MISSING_TTL_BUMP),
+        "taint_propagation" => Some(TAINT_PROPAGATION),
+        "static_reentrancy" => Some(STATIC_REENTRANCY),
+        "deprecated_sdk_usage" => Some(DEPRECATED_SDK_USAGE),
+        "timestamp_randomness" => Some(TIMESTAMP_RANDOMNESS),
+        "require_auth_for_args" => Some(REQUIRE_AUTH_FOR_ARGS),
+        "gas_exhaustion_risk" => Some(GAS_EXHAUSTION_RISK),
+        "zk_double_spend_risk" => Some(ZK_MISSING_NULLIFIER),
+        "missing_public_input_binding" => Some(ZK_MISSING_PUBLIC_INPUT_BINDING),
+        "hardcoded_trusted_setup" => Some(ZK_HARDCODED_TRUSTED_SETUP),
+        "missing_vk_integrity_check" => Some(ZK_MISSING_VK_INTEGRITY_CHECK),
+        "unprotected_vk_rotation" => Some(ZK_UNPROTECTED_VK_ROTATION),
+        "arkworks_circuit_missing_range_check" | "z007_under_constrained_inputs" => {
+            Some(ZK_MISSING_MERKLE_INCLUSION)
+        }
+        _ => None,
+    }
 }
 
 /// Returns every finding code known to this version of Sanctifier.

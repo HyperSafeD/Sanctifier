@@ -226,7 +226,8 @@ preflight_checks() {
 
 build_contract() {
     local contract_path=$1
-    local contract_name=$(basename "$contract_path")
+    local contract_name
+    contract_name=$(basename "$contract_path")
 
     log_info "Building contract: $contract_name"
 
@@ -277,7 +278,8 @@ find_wasm_file() {
 
 deploy_contract() {
     local wasm_file=$1
-    local contract_name=$(basename "$wasm_file" .wasm)
+    local contract_name
+    contract_name=$(basename "$wasm_file" .wasm)
     local retry_count=0
 
     log_info "Deploying contract: $contract_name to $NETWORK"
@@ -290,7 +292,7 @@ deploy_contract() {
                 --source "$SOROBAN_SECRET_KEY" \
                 --network "$NETWORK" 2>&1 || true)
 
-            if echo "$deploy_output" | grep -qE "^[A-Z0-9]{56}$"; then
+            if grep -qE "^[A-Z0-9]{56}$" <<< "$deploy_output"; then
                 local contract_id
                 contract_id=$(echo "$deploy_output" | grep -oE "^[A-Z0-9]{56}$" | head -1)
                 log_success "Contract deployed: $contract_id"
@@ -334,7 +336,7 @@ validate_contract() {
             -- \
             "$validation_name" 2>&1 || true)
 
-        if echo "$validation_output" | grep -q "true\|success"; then
+        if grep -q "true\|success" <<< "$validation_output"; then
             log_success "Contract validation passed: $contract_id"
             return 0
         else
@@ -376,7 +378,8 @@ add_deployment_to_manifest() {
     local timestamp
     timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
-    local temp_manifest=$(mktemp)
+    local temp_manifest
+    temp_manifest=$(mktemp)
     jq --arg id "$contract_id" \
        --arg name "$contract_name" \
        --arg hash "$wasm_hash" \
@@ -452,7 +455,8 @@ deploy_runtime_guards() {
     # Deploy each contract
     local deployments_json="[]"
     for contract_path in "${contracts_to_deploy[@]}"; do
-        local contract_name=$(basename "$contract_path")
+        local contract_name
+    contract_name=$(basename "$contract_path")
 
         log_info "Processing contract: $contract_name"
 
