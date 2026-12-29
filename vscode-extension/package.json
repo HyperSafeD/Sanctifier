@@ -5,6 +5,11 @@
   "version": "0.1.0",
   "publisher": "sanctifier",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HyperSafeD/Sanctifier.git",
+    "directory": "vscode-extension"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },

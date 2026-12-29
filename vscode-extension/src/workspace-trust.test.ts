@@ -12,7 +12,6 @@
  */
 
 import * as assert from 'node:assert/strict';
-import { describe, it, beforeEach } from 'node:test';
 
 // ---------------------------------------------------------------------------
 // Minimal stubs
@@ -71,7 +70,7 @@ function makeAnalysisGuard(workspace: ReturnType<typeof makeWorkspaceStub>) {
   const contentCache = new Map<string, string>();
   const debouncers = new Map<string, ReturnType<typeof setTimeout>>();
   const collection = makeDiagCollection();
-  let scheduledDocs: string[] = [];
+  const scheduledDocs: string[] = [];
 
   function cancelAll() {
     for (const [key, timer] of debouncers) {
@@ -140,8 +139,8 @@ describe('workspace-trust guard', () => {
     it('existing diagnostics are cleared on activation in restricted mode', () => {
       // Simulate a doc that was analysed before trust was revoked
       guard.collection.set({ toString: () => 'file:///src/old.rs' });
-      // cancelAll was already called in makeAnalysisGuard constructor — the
-      // collection.clear() path is exercised; the entry should be marked deleted.
+      // extension.ts calls this on activation when the workspace is untrusted.
+      guard.cancelAll();
       assert.ok(guard.collection.isDeleted('file:///src/old.rs'));
     });
 

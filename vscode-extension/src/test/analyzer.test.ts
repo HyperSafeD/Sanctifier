@@ -319,7 +319,7 @@ describe('analyzeSorobanSource – race condition resilience', () => {
    */
   it('returns consistent results for the same input regardless of call order', () => {
     const versionA = wrap('  pub fn a(_env: Env) { panic!("v1"); }');
-    const versionB = wrap('  pub fn b(_env: Env) { panic!("v2"); }');
+    const versionB = wrap('\n  pub fn b(_env: Env) { panic!("v2"); }');
 
     // Simulate rapid edits: analyze A, then B, then A again
     const resultA1 = analyzeSorobanSource(versionA);
@@ -329,7 +329,7 @@ describe('analyzeSorobanSource – race condition resilience', () => {
     // A's results must be identical regardless of B being analyzed in between
     expect(resultA1).toEqual(resultA2);
 
-    // A and B results must differ (different panic messages/lines)
+    // A and B results must differ (the panic is on a different line)
     expect(resultA1).not.toEqual(resultB);
   });
 
