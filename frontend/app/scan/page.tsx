@@ -9,10 +9,9 @@ import { SeverityFilter } from "../components/SeverityFilter";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { ZkFindingsPanel } from "../components/ZkFindingsPanel";
 import { nextScanProgressPhase } from "../lib/scan-progress";
-import { getSettingsHeaders } from "../lib/settings";
+import { analyzeToFindings } from "../lib/browser-analyzer";
 import { exportToPdf } from "../lib/export-pdf";
 import { onShortcut } from "../lib/keyboard-shortcuts";
-import type { Finding } from "../types";
 import Link from "next/link";
 import { useOptionalToast } from "../providers/ToastProvider";
 import { useScan } from "./ScanContext";
@@ -92,38 +91,17 @@ export default function ScanPage() {
     setLogs([]);
 
     addLog(`Starting analysis for ${selectedFile.name}...`);
-    addLog(`Uploading contract to analysis engine...`);
+    addLog(`Running the analysis engine in your browser (nothing is uploaded)...`);
+
+    addLog(nextScanProgressPhase(0));
+    let phaseIndex = 1;
+    const logsTimer = setInterval(() => {
+      addLog(nextScanProgressPhase(phaseIndex));
+      phaseIndex += 1;
+    }, 1500);
 
     try {
-      const formData = new FormData();
-      formData.append("contract", selectedFile);
-
-      addLog(nextScanProgressPhase(0));
-      let phaseIndex = 1;
-      const logsTimer = setInterval(() => {
-        const phase = nextScanProgressPhase(phaseIndex);
-        phaseIndex += 1;
-        addLog(phase);
-      }, 1500);
-
-      const response = await fetch("/api/analyze", {
-        method: "POST",
-        body: formData,
-        headers: getSettingsHeaders(),
-      });
-
-      clearInterval(logsTimer);
-
-      let data: Finding[];
-      try {
-        data = await response.json();
-      } catch {
-        throw new Error("Analysis failed");
-      }
-
-      if (!response.ok) {
-        throw new Error((data as unknown as { error?: string }).error ?? "Analysis failed");
-      }
+      const data = await analyzeToFindings(await selectedFile.text());
 
       setFindings(data);
       setHasRunScan(true);
@@ -141,6 +119,7 @@ export default function ScanPage() {
       addLog(`ERROR: ${msg}`);
       toast.error(`Scan failed for ${selectedFile.name}: ${msg}`);
     } finally {
+      clearInterval(logsTimer);
       setIsAnalyzing(false);
     }
   }, [selectedFile, addLog, setIsAnalyzing, setHasRunScan, setError, setFindings, setLogs, toast]);

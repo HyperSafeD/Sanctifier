@@ -3,6 +3,22 @@
 import { useState, useCallback } from "react";
 import { useToast } from "../providers/ToastProvider";
 import { AnalysisTerminal } from "../components/AnalysisTerminal";
+import { analyzeToFindings } from "../lib/browser-analyzer";
+
+const SAMPLE_CONTRACT = `#![no_std]
+use soroban_sdk::{contract, contractimpl, Address, Env};
+
+#[contract]
+pub struct SampleVault;
+
+#[contractimpl]
+impl SampleVault {
+    // Missing caller.require_auth(): anyone can withdraw.
+    pub fn withdraw(env: Env, caller: Address, amount: i128) {
+        let balance: i128 = env.storage().instance().get(&caller).unwrap();
+        env.storage().instance().set(&caller, &(balance - amount));
+    }
+}`;
 
 export default function TerminalPage() {
   const [logs, setLogs] = useState<string[]>([]);
@@ -11,38 +27,24 @@ export default function TerminalPage() {
 
   const toast = useToast();
 
-  const startAnalysis = useCallback(() => {
+  const startAnalysis = useCallback(async () => {
     setLogs([]);
     setIsAnalyzing(true);
     setConnectionError(null);
 
-    const eventSource = new EventSource(`/api/analyze/stream?path=${encodeURIComponent(".")}`);
-
-    eventSource.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      if (data.type === "log" || data.type === "result") {
-        const line = data.type === "log" ? data.message : JSON.stringify(data.payload);
-        setLogs((prev) => [...prev, line]);
+    const log = (line: string) => setLogs((prev) => [...prev, line]);
+    log("$ sanctifier analyze sample_vault.rs");
+    try {
+      const findings = await analyzeToFindings(SAMPLE_CONTRACT);
+      for (const f of findings) {
+        log(`[${f.severity.toUpperCase()}] ${f.code} ${f.location}: ${f.title}`);
       }
-      if (data.type === "done" || data.type === "error") {
-        eventSource.close();
-        setIsAnalyzing(false);
-        if (data.type === "error") {
-          setConnectionError(`Analysis error: ${data.message}`);
-        }
-      }
-    };
-
-    eventSource.onerror = (err) => {
-      console.error("EventSource failed:", err);
-      setConnectionError("Connection lost or server error. Click 'Reconnect' to try again.");
-      eventSource.close();
+      log(`Analysis complete: ${findings.length} findings.`);
+    } catch (err) {
+      setConnectionError(err instanceof Error ? err.message : "Analysis failed");
+    } finally {
       setIsAnalyzing(false);
-    };
-
-    return () => {
-      eventSource.close();
-    };
+    }
   }, []);
 
   const handleReconnect = useCallback(() => {
@@ -57,8 +59,8 @@ export default function TerminalPage() {
           <div className="space-y-2">
             <h1 className="text-3xl font-bold tracking-tight">Analysis Terminal</h1>
             <p className="text-zinc-600 dark:text-zinc-400 max-w-2xl">
-              Monitor your contract&apos;s security analysis in real-time. This interactive terminal
-              streams live logs directly from the Sanctifier core engine.
+              Watch the Sanctifier engine analyze a small sample contract with deliberate bugs. It
+              runs in your browser; to check your own contract, use the scanner.
             </p>
           </div>
 
@@ -69,7 +71,7 @@ export default function TerminalPage() {
                 className="px-6 py-3 rounded-xl font-bold transition-all shadow-lg hover:shadow-xl active:scale-95 flex items-center gap-2 bg-amber-500 text-white hover:bg-amber-600"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-                Reconnect
+                Try again
               </button>
             )}
             <button
@@ -109,8 +111,8 @@ export default function TerminalPage() {
             <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500 mb-4">
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
             </div>
-            <h3 className="font-bold mb-2">Live Scanning</h3>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">Watch as our engine traverses your Soroban contract code in real-time.</p>
+            <h3 className="font-bold mb-2">Real Engine</h3>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">See each finding the engine reports for the sample contract.</p>
           </div>
           <div className="p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
             <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500 mb-4">

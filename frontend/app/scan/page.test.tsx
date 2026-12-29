@@ -78,13 +78,9 @@ vi.mock("../lib/scan-progress", () => ({
   nextScanProgressPhase: (phaseIndex: number) => `Phase ${phaseIndex}: Mock progress`,
 }));
 
-vi.mock("../lib/settings", () => ({
-  getSettingsHeaders: () => ({ "X-Test-Header": "test-value" }),
-}));
-
-// Mock fetch globally
-const mockFetch = vi.fn();
-global.fetch = mockFetch;
+// The in-browser engine; its own behaviour is covered by tests/browser-engine.test.ts.
+const { mockAnalyze } = vi.hoisted(() => ({ mockAnalyze: vi.fn() }));
+vi.mock("../lib/browser-analyzer", () => ({ analyzeToFindings: mockAnalyze }));
 
 // Mock File constructor
 class MockFile extends Blob {
@@ -123,12 +119,6 @@ const createMockFile = (name = "contract.rs", size = 1024) => {
   return new File([blob], name, { type: "text/plain" });
 };
 
-const createMockResponse = (data: any, ok = true) => ({
-  ok,
-  json: () => Promise.resolve(data),
-  text: () => Promise.resolve(JSON.stringify(data)),
-});
-
 const renderScanPage = () => {
   return render(
     <ScanProvider>
@@ -140,7 +130,7 @@ const renderScanPage = () => {
 describe("ScanPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockFetch.mockReset();
+    mockAnalyze.mockReset();
     vi.useFakeTimers({ shouldAdvanceTime: true });
     Object.defineProperty(navigator, "clipboard", {
       value: {
@@ -262,15 +252,15 @@ describe("ScanPage", () => {
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
       const runButton = screen.getByRole("button", { name: /Run Security Audit/i });
 
-      // Use delayed fetch so the loading state persists when we assert it
-      mockFetch.mockReturnValueOnce(
-        new Promise(resolve => setTimeout(() => resolve(createMockResponse([])), 5000))
+      // Use a delayed analysis so the loading state persists when we assert it
+      mockAnalyze.mockReturnValueOnce(
+        new Promise(resolve => setTimeout(() => resolve([]), 5000))
       );
 
       // Select file and start analysis (don't await click so we can check mid-flight)
       await user.upload(fileInput, file);
       user.click(runButton);
-      await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(mockAnalyze).toHaveBeenCalledTimes(1));
 
       // Check that file input is disabled during analysis
       expect(fileInput).toBeDisabled();
@@ -365,8 +355,8 @@ describe("ScanPage", () => {
 
       const mockFindings = [createFinding(), createFinding()];
       // Use a delayed promise so the loading state is visible before resolution
-      mockFetch.mockReturnValueOnce(
-        new Promise(resolve => setTimeout(() => resolve(createMockResponse(mockFindings)), 5000))
+      mockAnalyze.mockReturnValueOnce(
+        new Promise(resolve => setTimeout(() => resolve(mockFindings), 5000))
       );
 
       const file = createMockFile();
@@ -376,21 +366,11 @@ describe("ScanPage", () => {
       await user.upload(fileInput, file);
       // Click but don't await so we can check loading state
       user.click(runButton);
-      await vi.waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(mockAnalyze).toHaveBeenCalledTimes(1));
 
-      // Verify API call was made
-      expect(mockFetch).toHaveBeenCalledWith(
-        "/api/analyze",
-        expect.objectContaining({
-          method: "POST",
-          headers: { "X-Test-Header": "test-value" },
-        })
-      );
+      // The file's own text goes to the engine
+      expect(mockAnalyze).toHaveBeenCalledWith("pub fn test() {}");
 
-      // Verify FormData includes the file
-      const formData = mockFetch.mock.calls[0][1].body;
-      expect(formData).toBeInstanceOf(FormData);
-      
       // Check button shows loading state
       expect(runButton).toHaveTextContent("Running Audit...");
       expect(runButton).toBeDisabled();
@@ -401,7 +381,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       const mockFindings = [createFinding()];
-      mockFetch.mockReturnValueOnce(new Promise(resolve => setTimeout(() => resolve(createMockResponse(mockFindings)), 5000)));
+      mockAnalyze.mockReturnValueOnce(new Promise(resolve => setTimeout(() => resolve(mockFindings), 5000)));
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -432,8 +412,8 @@ describe("ScanPage", () => {
 
       const mockFindings = [createFinding()];
       // Resolve at 1600ms — after Phase 1 (1500ms) fires, timer cleared before Phase 2 (3000ms)
-      mockFetch.mockReturnValueOnce(
-        new Promise(resolve => setTimeout(() => resolve(createMockResponse(mockFindings)), 1600))
+      mockAnalyze.mockReturnValueOnce(
+        new Promise(resolve => setTimeout(() => resolve(mockFindings), 1600))
       );
 
       const file = createMockFile();
@@ -443,7 +423,7 @@ describe("ScanPage", () => {
       await user.upload(fileInput, file);
       await user.click(runButton);
 
-      // Advance past Phase 0 (immediate) and Phase 1 (t=1500ms), and past the fetch resolve (1600ms)
+      // Advance past Phase 0 (immediate) and Phase 1 (t=1500ms), and past the analysis resolve (1600ms)
       act(() => {
         vi.advanceTimersByTime(2000);
       });
@@ -472,7 +452,7 @@ describe("ScanPage", () => {
         createFinding({ title: "Critical Vulnerability", severity: "critical" }),
         createFinding({ title: "Medium Issue", severity: "medium" }),
       ];
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -502,7 +482,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       const mockFindings = [createFinding(), createFinding(), createFinding()];
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       const file = createMockFile("test.rs");
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -518,7 +498,7 @@ describe("ScanPage", () => {
       // Check success logs
       const terminalLogs = screen.getByTestId("terminal-logs");
       expect(terminalLogs.textContent).toContain("Starting analysis for test.rs");
-      expect(terminalLogs.textContent).toContain("Uploading contract to analysis engine");
+      expect(terminalLogs.textContent).toContain("Running the analysis engine in your browser");
       expect(terminalLogs.textContent).toContain("Analysis complete for test.rs. Found 3 potential issues");
       expect(terminalLogs.textContent).toContain("SUCCESS: Security report generated");
     });
@@ -536,7 +516,7 @@ describe("ScanPage", () => {
       await user.click(runButton);
 
       // No API call should be made
-      expect(mockFetch).not.toHaveBeenCalled();
+      expect(mockAnalyze).not.toHaveBeenCalled();
     });
 
     it("prevents multiple concurrent analysis runs", async () => {
@@ -545,8 +525,8 @@ describe("ScanPage", () => {
 
       // Mock a slow response
       const mockFindings = [createFinding()];
-      mockFetch.mockImplementationOnce(
-        () => new Promise((resolve) => setTimeout(() => resolve(createMockResponse(mockFindings)), 1000))
+      mockAnalyze.mockImplementationOnce(
+        () => new Promise((resolve) => setTimeout(() => resolve(mockFindings), 1000))
       );
 
       const file = createMockFile();
@@ -564,7 +544,7 @@ describe("ScanPage", () => {
       await user.click(runButton);
 
       // Should still be only one API call
-      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(mockAnalyze).toHaveBeenCalledTimes(1);
     });
 
     it("clears previous findings and logs when starting new analysis", async () => {
@@ -574,9 +554,9 @@ describe("ScanPage", () => {
       const mockFindings1 = [createFinding({ title: "First Finding" })];
       const mockFindings2 = [createFinding({ title: "Second Finding" })];
       
-      mockFetch
-        .mockResolvedValueOnce(createMockResponse(mockFindings1))
-        .mockReturnValueOnce(new Promise(resolve => setTimeout(() => resolve(createMockResponse(mockFindings2)), 5000)));
+      mockAnalyze
+        .mockResolvedValueOnce(mockFindings1)
+        .mockReturnValueOnce(new Promise(resolve => setTimeout(() => resolve(mockFindings2), 5000)));
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -612,14 +592,12 @@ describe("ScanPage", () => {
   });
 
   describe("Error states and error handling", () => {
-    it("handles API error response", async () => {
+    it("shows the engine's error message", async () => {
       const user = userEvent.setup();
       renderScanPage();
 
       const errorMessage = "Server error: Internal server error";
-      mockFetch.mockResolvedValueOnce(
-        createMockResponse({ error: errorMessage }, false)
-      );
+      mockAnalyze.mockRejectedValueOnce(new Error(errorMessage));
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -643,7 +621,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       const errorMessage = "Network request failed";
-      mockFetch.mockRejectedValueOnce(new Error(errorMessage));
+      mockAnalyze.mockRejectedValueOnce(new Error(errorMessage));
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -666,7 +644,7 @@ describe("ScanPage", () => {
       const user = userEvent.setup();
       renderScanPage();
 
-      mockFetch.mockRejectedValueOnce(new Error("Test error"));
+      mockAnalyze.mockRejectedValueOnce(new Error("Test error"));
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -685,7 +663,7 @@ describe("ScanPage", () => {
 
       // Mock successful response for retry
       const mockFindings = [createFinding()];
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       // Click retry button
       await user.click(retryButton);
@@ -696,7 +674,7 @@ describe("ScanPage", () => {
       });
 
       // Should make new API call
-      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(mockAnalyze).toHaveBeenCalledTimes(2);
     });
 
     it("clears previous error when starting new analysis", async () => {
@@ -704,7 +682,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       // First attempt fails
-      mockFetch.mockRejectedValueOnce(new Error("First error"));
+      mockAnalyze.mockRejectedValueOnce(new Error("First error"));
       
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -719,7 +697,7 @@ describe("ScanPage", () => {
 
       // Mock successful response for second attempt
       const mockFindings = [createFinding()];
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       // Start new analysis (not using retry button, but regular button)
       await user.click(runButton);
@@ -735,16 +713,11 @@ describe("ScanPage", () => {
       expect(screen.getByText("Analysis Summary")).toBeInTheDocument();
     });
 
-    it("handles invalid JSON response", async () => {
+    it("falls back to a generic message for a non-Error failure", async () => {
       const user = userEvent.setup();
       renderScanPage();
 
-      // Mock response that returns invalid JSON
-      mockFetch.mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.reject(new Error("Invalid JSON")),
-        text: () => Promise.resolve("Invalid JSON response"),
-      });
+      mockAnalyze.mockRejectedValueOnce("not an Error");
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -759,26 +732,21 @@ describe("ScanPage", () => {
       });
     });
 
-    it("handles empty error response from API", async () => {
+    it("never sends the contract to a server", async () => {
       const user = userEvent.setup();
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
       renderScanPage();
+      mockAnalyze.mockResolvedValueOnce([]);
 
-      // Mock response with empty error field
-      mockFetch.mockResolvedValueOnce(
-        createMockResponse({}, false)
+      await user.upload(
+        screen.getByLabelText("Choose a Soroban contract source file to scan"),
+        createMockFile()
       );
+      await user.click(screen.getByRole("button", { name: /Run Security Audit/i }));
 
-      const file = createMockFile();
-      const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
-      const runButton = screen.getByRole("button", { name: /Run Security Audit/i });
-
-      await user.upload(fileInput, file);
-      await user.click(runButton);
-
-      await waitFor(() => {
-        expect(screen.getByText("Analysis Failed")).toBeInTheDocument();
-        expect(screen.getByText("Analysis failed")).toBeInTheDocument();
-      });
+      await waitFor(() => expect(screen.getByText("Analysis Summary")).toBeInTheDocument());
+      expect(fetchSpy).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
     });
 
     it("maintains logs when error occurs", async () => {
@@ -786,7 +754,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       const errorMessage = "Test error message";
-      mockFetch.mockRejectedValueOnce(new Error(errorMessage));
+      mockAnalyze.mockRejectedValueOnce(new Error(errorMessage));
 
       const file = createMockFile("error-test.rs");
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -807,7 +775,7 @@ describe("ScanPage", () => {
       // Check that logs are preserved
       const terminalLogs = screen.getByTestId("terminal-logs");
       expect(terminalLogs.textContent).toContain("Starting analysis for error-test.rs");
-      expect(terminalLogs.textContent).toContain("Uploading contract to analysis engine");
+      expect(terminalLogs.textContent).toContain("Running the analysis engine in your browser");
       expect(terminalLogs.textContent).toContain("Phase 0: Mock progress");
       expect(terminalLogs.textContent).toContain(`ERROR: ${errorMessage}`);
     });
@@ -818,7 +786,7 @@ describe("ScanPage", () => {
 
       // Mock a response that succeeds but has timer cleanup issues
       const mockFindings = [createFinding()];
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -851,7 +819,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       const errorMessage = "Error with special chars: <>&\"'";
-      mockFetch.mockRejectedValueOnce(new Error(errorMessage));
+      mockAnalyze.mockRejectedValueOnce(new Error(errorMessage));
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -874,7 +842,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       const mockFindings = [createFinding()];
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -901,7 +869,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       const mockFindings = createFindingList(5);
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -922,7 +890,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       const mockFindings = [createFinding()];
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -944,7 +912,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       const mockFindings = [createFinding()];
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -978,7 +946,7 @@ describe("ScanPage", () => {
         createFinding({ severity: "high", title: "High Finding" }),
         createFinding({ severity: "medium", title: "Medium Finding" }),
       ];
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -1007,7 +975,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       const mockFindings: Finding[] = [];
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -1031,7 +999,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       const mockFindings = [createFinding()];
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -1054,7 +1022,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       const mockFindings = [createFinding(), createFinding()];
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -1082,9 +1050,9 @@ describe("ScanPage", () => {
       const mockFindings1 = [createFinding()];
       const mockFindings2 = [createFinding(), createFinding()];
       
-      mockFetch
-        .mockResolvedValueOnce(createMockResponse(mockFindings1))
-        .mockReturnValueOnce(new Promise(resolve => setTimeout(() => resolve(createMockResponse(mockFindings2)), 5000)));
+      mockAnalyze
+        .mockResolvedValueOnce(mockFindings1)
+        .mockReturnValueOnce(new Promise(resolve => setTimeout(() => resolve(mockFindings2), 5000)));
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");
@@ -1123,7 +1091,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       const mockFindings = [createFinding()];
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       const file1 = createMockFile("first.rs");
       const file2 = createMockFile("second.rs");
@@ -1151,7 +1119,7 @@ describe("ScanPage", () => {
       renderScanPage();
 
       const mockFindings = [createFinding()];
-      mockFetch.mockResolvedValueOnce(createMockResponse(mockFindings));
+      mockAnalyze.mockResolvedValueOnce(mockFindings);
 
       const file = createMockFile();
       const fileInput = screen.getByLabelText("Choose a Soroban contract source file to scan");

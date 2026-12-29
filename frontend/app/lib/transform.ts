@@ -5,6 +5,7 @@ import type {
   CallGraphReportEdge,
   EventIssue,
   Finding,
+  RuleViolation,
   Severity,
   SmtIssue,
   StorageCollision,
@@ -22,10 +23,41 @@ function arrayValue<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
 }
 
+function isRuleViolation(value: unknown): value is RuleViolation {
+  return (
+    isRecord(value) &&
+    typeof value.rule_name === "string" &&
+    typeof value.message === "string"
+  );
+}
+
+const ENGINE_SEVERITY: Record<string, Severity> = {
+  critical: "critical",
+  error: "high",
+  high: "high",
+  warning: "medium",
+  medium: "medium",
+  info: "low",
+  low: "low",
+};
+
+function humanize(name: string): string {
+  const words = name.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function normalizeReport(input: unknown): AnalysisReport {
   const parsed = isRecord(input) ? input : {};
   
-  // Handle new WASM engine format (AnalysisResult with findings array)
+  // Current engine format: the CLI's JSON output and the browser engine.
+  const violations = [parsed.rule_violations, parsed.findings].find(
+    (list): list is unknown[] => Array.isArray(list) && list.some(isRuleViolation),
+  );
+  if (violations) {
+    return { rule_violations: violations.filter(isRuleViolation) };
+  }
+
+  // Handle older WASM engine format (AnalysisResult with findings array)
   if (Array.isArray(parsed.findings)) {
     const findingsArray = parsed.findings as Array<Record<string, unknown>>;
     const report: AnalysisReport = {
@@ -332,6 +364,26 @@ export function transformReport(report: AnalysisReport): Finding[] {
         v.location,
         v,
         { snippet: v.description }
+      )
+    );
+  });
+
+  (report.rule_violations ?? []).forEach((v: RuleViolation) => {
+    const location = v.location || v.file || "";
+    const line = /:(\d+)$/.exec(location);
+    findings.push(
+      toFinding(
+        `rule-${idx++}`,
+        v.code ?? v.rule_name,
+        ENGINE_SEVERITY[String(v.severity).toLowerCase()] ?? "medium",
+        v.title ?? humanize(v.rule_name),
+        v.message,
+        location,
+        v,
+        {
+          ...(line ? { line: Number(line[1]) } : {}),
+          ...(v.suggestion ? { suggestion: v.suggestion } : {}),
+        }
       )
     );
   });

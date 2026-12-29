@@ -9,7 +9,6 @@ import type { FileProgress } from "../components/DashboardHeader";
 import type { WorkspaceSummary, AnalysisReport, Finding } from "../types";
 import {
   createWorkspaceFromSingleReport,
-  extractErrorMessage,
   isWorkspaceSummary,
   parseJsonInput,
   SAMPLE_JSON,
@@ -29,7 +28,7 @@ import { CallGraphSkeleton } from "../components/CallGraphSkeleton";
 import { useWorkspace } from "../providers/WorkspaceProvider";
 import { WorkspaceSidebar } from "../components/WorkspaceSidebar";
 import { DashboardHeader } from "../components/DashboardHeader";
-import { getSettingsHeaders } from "../lib/settings";
+import { analyzeSource } from "../lib/browser-analyzer";
 import { saveScanRecord, getScanHistory, clearScanHistory } from "../lib/scan-history";
 import { useDashboardActions, useDashboardState } from "../providers/DashboardProvider";
 
@@ -156,22 +155,8 @@ export default function DashboardPage() {
   }, [actions, parseReport]);
 
   const analyzeFile = useCallback(async (file: File): Promise<{ payload: unknown; source: string }> => {
-    const formData = new FormData();
-    formData.append("contract", file);
-    const settingsHeaders = getSettingsHeaders();
-    const response = await fetch("/api/analyze", {
-      method: "POST",
-      body: formData,
-      headers: settingsHeaders as Record<string, string>,
-    });
-    const rawBody = await response.text();
-    let payload: unknown = null;
-    if (rawBody) {
-      try { payload = JSON.parse(rawBody); } catch { payload = rawBody; }
-    }
-    if (!response.ok) throw new Error(extractErrorMessage(payload, "Contract analysis failed"));
-    // Read the source from the File object
     const source = await file.text();
+    const payload: unknown = await analyzeSource(source);
     return { payload, source };
   }, []);
 
