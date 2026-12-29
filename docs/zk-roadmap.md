@@ -108,7 +108,7 @@ prints the code's description and remediation, and the SARIF rule metadata in
 Because the ZK rules do not need Z3, they work in a Z3-free build:
 
 ```bash
-cargo install sanctifier-cli --locked --no-default-features
+cargo install --git https://github.com/HyperSafeD/Sanctifier sanctifier-cli --locked
 sanctifier analyze contracts/private-transfer --format sarif
 ```
 

@@ -16,7 +16,7 @@ The release artifact set is canonically declared in
 file listed there:
 
 - is hashed in `CHECKSUMS.txt` (SHA-256, manifest-driven);
-- is attested via [GitHub Artifact Attestations](https://github.blog/2024-05-02-introducing-github-artifact-attestations-now-in-public-beta/) on every tag push;
+- is attested via [GitHub Artifact Attestations](https://github.blog/news-insights/product-news/introducing-artifact-attestations-now-in-public-beta/) on every tag push;
 - is enforced by the lint pipeline (`make lint` / CI) to be parseable
   and prettier-formatted.
 

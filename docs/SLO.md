@@ -1,5 +1,8 @@
 # Service Level Objectives (SLO)
 
+> [!IMPORTANT]
+> **Planned.** The hosted API described here is not available yet, and the endpoints, tiers and targets may change. Progress is tracked in [#2251](https://github.com/HyperSafeD/Sanctifier/issues/2251). Today, use the CLI, the GitHub Action or the web scanner.
+
 **Last Updated**: July 29, 2026  
 **Version**: 1.0.0  
 **Applies To**: Sanctifier Hosted API & Dashboard (mainnet-stable)
@@ -277,7 +280,7 @@ Includes:
 ### For Operators
 
 - **On-Call Rotation**: PagerDuty schedule
-- **Runbooks**: [docs/runbooks/](./runbooks/)
+- **Runbooks**: not written yet
 - **Incident Channel**: #incidents (Slack)
 
 ---

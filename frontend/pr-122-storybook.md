@@ -48,7 +48,6 @@ Output is written to `frontend/storybook-static/`.
 
 <!-- Attach a screenshot of the Storybook UI running locally or the build output here -->
 
-![Storybook build proof](<!-- PASTE YOUR IMAGE URL OR DRAG-AND-DROP A SCREENSHOT HERE -->)
 
 > **How to get this attachment:**
 >

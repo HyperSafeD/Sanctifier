@@ -220,5 +220,5 @@ contract SecureVault {
 ## Next Steps
 
 - Run Sanctifier on your own contracts: `sanctifier analyze <path>`
-- Explore the [full rule reference](./rules.md)
+- Explore the [full rule reference](./rules/)
 - Join the discussion on [GitHub](https://github.com/HyperSafeD/Sanctifier)

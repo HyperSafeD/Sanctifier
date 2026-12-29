@@ -356,4 +356,4 @@ To extend the LSP server:
 
 ## License
 
-Sanctifier LSP Server is licensed under MIT or Apache 2.0 (see [LICENSE](../LICENSE))
+Sanctifier LSP Server is licensed under MIT or Apache 2.0 (see [LICENSE-MIT](../LICENSE-MIT) and [LICENSE-APACHE](../LICENSE-APACHE))

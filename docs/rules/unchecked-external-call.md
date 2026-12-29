@@ -92,6 +92,6 @@ A remote attacker who can cause the external call to fail gains the ability to c
 
 ## References
 
-- [Soroban cross-contract calls](https://soroban.stellar.org/docs/fundamentals-and-concepts/cross-contract-calls)
+- [Soroban cross-contract calls](https://developers.stellar.org/docs/build/smart-contracts/example-contracts/cross-contract-call)
 - [CWE-252: Unchecked Return Value](https://cwe.mitre.org/data/definitions/252.html)
 - [CWE-391: Unchecked Error Condition](https://cwe.mitre.org/data/definitions/391.html)

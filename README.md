@@ -1,6 +1,6 @@
 <div align="center">
 
-**[English](README.md)** | **[Español](README.es.md)** | **[中文](README.zh-CN.md)** | **[日本語](README.ja.md)** | **[Français](README.fr.md)**
+**[English](README.md)** | **[Español](README.es.md)** | **[中文](README.zh-CN.md)**
 
 </div>
 
@@ -33,7 +33,7 @@ Sanctifier is the missing layer. **One engine, twelve canonical rules, three dep
 
 ## What it catches
 
-Every finding has a stable code — `S001..S012` — so you can filter, suppress, and trend it across releases.
+Every finding has a stable code, such as `S001`, so you can filter, suppress, and trend it across releases.
 
 ### Core Security Rules (S001–S012)
 
@@ -86,10 +86,10 @@ stellar events --network testnet --start-ledger <LATEST> \
 | **`sanctifier` CLI** | Local dev, scripts, hot paths | **30 seconds** |
 | **GitHub Action** | Every PR, every push | **One commit** |
 | **Web Dashboard** (Next.js) | Auditors, reviewers, hackathon demos | Drag-and-drop a `.rs` file |
-| **VS Code Extension** | Inline diagnostics as you type | One install |
+| **VS Code Extension** | Inline diagnostics as you type | Build from source (not yet on the Marketplace) |
 | **On-chain Runtime Guard** | Forensic trail after deploy | One contract wrap |
 
-Same engine under all of them (it cross-compiles to WASM for the browser path), so findings are bit-for-bit identical wherever you scan.
+The CLI, the GitHub Action and the web scanner run the same rules. The web scanner runs them in your browser, from a WebAssembly build that CI checks against the CLI on every contract in this repository. The VS Code extension uses its own lightweight checks (S001–S006) while you type.
 
 ---
 
@@ -181,10 +181,10 @@ npm run dev
 # → http://localhost:3000
 ```
 
-- **`/scan`** — drag in a `.rs` file, get findings in <2s
+- **`/scan`** — drag in a `.rs` file; it is analysed in your browser and never uploaded
 - **`/dashboard`** — load a JSON report, drill in by severity, see a live call-graph
 - **`/playground`** — try canned vulnerable contracts (auth-gap, overflow, unsafe-PRNG, …)
-- **`/terminal`** — `sanctifier` in a terminal emulator for guided demos
+- **`/terminal`** — watch the engine analyse a sample contract
 
 ---
 
@@ -426,7 +426,8 @@ Sanctifier is shipping in waves. What's done, what's next, what's wishlist:
 
 ### Shipped
 - 12 canonical analysis rules (S001–S012) with stable codes
-- CLI, GitHub Action, Web Dashboard, VS Code extension, WASM build
+- CLI, GitHub Action, web dashboard, browser (WASM) scanner
+- VS Code extension (build from source) and `sanctifier lsp` for other editors
 - Off-chain anomaly detector for recorded runtime calls with Slack/Discord alerts
 - Live testnet runtime-guard contracts emitting on-chain audit events
 - SARIF + JSON output, draft-07 schema, badge generator
@@ -434,8 +435,6 @@ Sanctifier is shipping in waves. What's done, what's next, what's wishlist:
 
 ### In flight (see the [contrib-wave issues](https://github.com/HyperSafeD/Sanctifier/issues?q=contrib-wave+in%3Atitle))
 - Real-LLM provider for `/api/ai/explain` (currently stubbed)
-- Editor-agnostic `sanctifier lsp` for Neovim / Helix / Zed
-- Streaming `--ndjson` output for incremental piping
 - GitHub PR comment formatter with delta vs base
 - 20+ new engine rules (allowance race, TTL bumps, cross-contract `try_call`, taint through destructures, …)
 - ZK integration — `Z001..Z014` rule catalogue, circom/Noir parsing, shielded-contract fixtures, dashboard ZK panel. Scope and status: **[docs/zk-roadmap.md](docs/zk-roadmap.md)**
@@ -487,7 +486,7 @@ in a single terminal session.
 | If you want to… | Read |
 |-----------------|------|
 | **Get started (tutorial)** | **[docs/getting-started.md](docs/getting-started.md)** |
-| Browse the API reference | [API Documentation](https://hypersafed.github.io/Sanctifier/) |
+| Browse the Rust API reference | Run `cargo doc -p sanctifier-core --no-deps --open` |
 | Understand every finding code | [docs/error-codes.md](docs/error-codes.md) |
 | **Analyse a ZK contract** | **[docs/zk-roadmap.md](docs/zk-roadmap.md)** (scope) · [ZK Security Guide](docs/zk-security-guide.md) · [ZK Integration Guide](docs/ZK-INTEGRATION-GUIDE.md) |
 | Wire the runtime guard into your contract | [docs/runtime-guards-integration.md](docs/runtime-guards-integration.md) |
@@ -496,7 +495,7 @@ in a single terminal session.
 | Write your own rule | [docs/rule-authoring-guide.md](docs/rule-authoring-guide.md) |
 | See it benchmarked | [docs/case-studies/soroban-examples.md](docs/case-studies/soroban-examples.md) |
 | Review the threat model | [docs/security-threat-model.md](docs/security-threat-model.md) |
-| **Check service reliability targets** | **[docs/SLO.md](docs/SLO.md)** — uptime, latency, and error budgets for the hosted API |
+| See the planned hosted API targets | [docs/SLO.md](docs/SLO.md) |
 | Rollback procedures for mainnet | [ROLLBACK_PROCEDURE.md](./ROLLBACK_PROCEDURE.md) |
 | Understand versioning policy | [VERSIONING_POLICY.md](./VERSIONING_POLICY.md) |
 | Browse design decisions | [docs/adr/](docs/adr/) |
@@ -514,7 +513,7 @@ in a single terminal session.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+Licensed under either [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option.
 
 <div align="center">
   <sub>Built for the Stellar Soroban ecosystem · Mainnet doesn't forgive · Audit-grade, in CI.</sub>

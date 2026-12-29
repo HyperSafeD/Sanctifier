@@ -352,4 +352,4 @@ When modifying S012 checks:
 - [SEP-41 Specification](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0041.md)
 - [Soroban Token Interface](https://soroban.stellar.org/docs/reference/interfaces/token-interface)
 - [Authorization in Soroban](https://soroban.stellar.org/docs/learn/authorization)
-- [MuxedAddress Documentation](https://developers.stellar.org/docs/encyclopedia/muxed-accounts)
+- [MuxedAddress Documentation](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0067.md)

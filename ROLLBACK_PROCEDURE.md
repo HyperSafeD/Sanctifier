@@ -160,7 +160,7 @@ After any rollback mitigation is applied:
 
 ## 4. Related Documents
 
-- [Mainnet Deployment Runbook](./MAINNET_DEPLOYMENT_RUNBOOK.md) (#1134) — happy-path deployment
+- [Deployment guide](./docs/soroban-deployment.md) — happy-path deployment
 - `contracts/proxy/` — UUPS proxy pattern for WASM upgrades
 - `contracts/runtime-guard-wrapper/` — on-chain circuit breaker (#1126)
 - `contracts/timelock/` — timelocked upgrade governance (#1127)

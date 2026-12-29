@@ -7,7 +7,7 @@ Sanctifier rule using the YAML rule format.
 
 ## Prerequisites
 
-- **Sanctifier CLI installed** — Install via `cargo install sanctifier-cli` (or see [Installation Options](../README.md#install-options))
+- **Sanctifier CLI installed** — Install via `cargo install --git https://github.com/HyperSafeD/Sanctifier sanctifier-cli --locked` (or see [Installation Options](../README.md#install-options))
 - **A Soroban smart-contract project** to lint
 - **Basic familiarity with YAML** syntax
 

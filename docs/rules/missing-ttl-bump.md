@@ -89,7 +89,7 @@ For `instance()` storage, manage TTL at the contract-instance level via `env.sto
 
 ## References
 
-- [Soroban Storage TTL](https://developers.stellar.org/docs/build/smart-contracts/storage/state-expiration)
+- [Soroban Storage TTL](https://developers.stellar.org/docs/learn/fundamentals/contract-development/storage/state-archival)
 - [extend_ttl API](https://docs.rs/soroban-sdk/latest/soroban_sdk/storage/struct.Storage.html)
 
 ## Testing

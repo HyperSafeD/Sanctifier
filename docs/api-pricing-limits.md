@@ -1,5 +1,8 @@
 # Sanctifier REST API — Pricing & Limits
 
+> [!IMPORTANT]
+> **Planned.** The hosted API described here is not available yet, and the endpoints, tiers and targets may change. Progress is tracked in [#2251](https://github.com/HyperSafeD/Sanctifier/issues/2251). Today, use the CLI, the GitHub Action or the web scanner.
+
 ## Overview
 
 The Sanctifier REST API provides on-demand security analysis for Soroban smart contracts. This page documents rate limits, quotas, and pricing information.

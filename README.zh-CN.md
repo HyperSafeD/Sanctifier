@@ -1,6 +1,6 @@
 <div align="center">
 
-**[English](README.md)** | **[Español](README.es.md)** | **[中文](README.zh-CN.md)** | **[日本語](README.ja.md)** | **[Français](README.fr.md)**
+**[English](README.md)** | **[Español](README.es.md)** | **[中文](README.zh-CN.md)**
 
 </div>
 
@@ -15,9 +15,8 @@
 
   [![CI](https://github.com/HyperSafeD/Sanctifier/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HyperSafeD/Sanctifier/actions/workflows/ci.yml)
   [![Codecov](https://codecov.io/gh/HyperSafeD/Sanctifier/graph/badge.svg)](https://codecov.io/gh/HyperSafeD/Sanctifier)
-  [![crates.io](https://img.shields.io/crates/v/sanctifier-cli.svg)](https://crates.io/crates/sanctifier-cli)
   [![Soroban Testnet](https://img.shields.io/badge/Soroban%20Testnet-Live-2dd4bf?style=flat-square&logo=stellar)](LIVE_TESTNET.md)
-  [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE).
+  [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 </div>
 
 ---
@@ -72,10 +71,10 @@ stellar events --network testnet --start-ledger <LATEST> \
 | **`sanctifier` CLI** | 本地开发、脚本、热路径 | **30 秒** |
 | **GitHub Action** | 每个 PR、每次推送 | **一次提交** |
 | **Web 仪表板** (Next.js) | 审计员、审查员、黑客马拉松演示 | 拖放 `.rs` 文件 |
-| **VS Code 扩展** | 输入时进行内联诊断 | 一次安装 |
+| **VS Code 扩展** | 输入时进行内联诊断 | 从源码构建（尚未发布到 Marketplace） |
 | **链上运行时保护** | 部署后的取证跟踪 | 一次合约包装 |
 
-所有这些都使用相同的引擎（它交叉编译到 WASM 用于浏览器路径），因此无论你在哪里扫描，发现都是逐位相同的。
+CLI、GitHub Action 和网页扫描器运行相同的规则。网页扫描器在你的浏览器中运行 WebAssembly 构建，CI 会将其结果与 CLI 进行比对。VS Code 扩展在输入时使用自己的轻量检查（S001–S006）。
 
 ---
 
@@ -83,7 +82,7 @@ stellar events --network testnet --start-ledger <LATEST> \
 
 ```bash
 # 1. 安装
-cargo install sanctifier-cli
+cargo install --git https://github.com/HyperSafeD/Sanctifier sanctifier-cli --locked
 
 # 2. 扫描
 sanctifier analyze ./contracts/my-token
@@ -154,7 +153,7 @@ npm run dev
 # → http://localhost:3000
 ```
 
-- **`/scan`** — 拖入 `.rs` 文件，在 <2 秒内获得发现
+- **`/scan`** — 拖入 `.rs` 文件；在你的浏览器中分析，不会上传
 - **`/dashboard`** — 加载 JSON 报告，按严重程度深入查看，查看实时调用图
 - **`/playground`** — 尝试罐装易受攻击合约（身份验证缺口、溢出、不安全的 PRNG，…）
 - **`/terminal`** — 终端模拟器中的 `sanctifier`，用于引导式演示
@@ -165,12 +164,11 @@ npm run dev
 
 | 方法 | 命令 |
 |--------|---------|
-| **crates.io** | `cargo install sanctifier-cli` |
+| **Cargo** | `cargo install --git https://github.com/HyperSafeD/Sanctifier sanctifier-cli --locked` |
 | **从源代码** | `git clone https://github.com/HyperSafeD/Sanctifier && cd Sanctifier && make release` |
 | **Codespaces** | [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/HyperSafeD/Sanctifier) |
-| **Docker** | `docker run --rm -v $PWD:/src ghcr.io/hypersafed/sanctifier analyze /src` |
 
-**先决条件：** Rust 1.78+，以及用于 Z3 形式化验证后端的 `libz3-dev` 和 `clang`/`libclang-dev`。
+**先决条件：** Rust 1.78+。CLI 不需要 Z3；只有构建整个 workspace 时才需要。
 
 ```bash
 # Debian/Ubuntu
@@ -179,7 +177,6 @@ sudo apt-get install libz3-dev clang libclang-dev
 brew install z3 llvm
 ```
 
-使用 `cargo install sanctifier-cli --no-default-features` 完全跳过 Z3 — 除 `S011` 外的每条规则仍会运行。
 
 ---
 
@@ -247,15 +244,13 @@ Sanctifier 分波次发布。已完成的内容、下一步内容、愿望清单
 
 **已发布**
 - 12 条规范分析规则（S001–S012）具有稳定代码
-- CLI、GitHub Action、Web 仪表板、VS Code 扩展、WASM 构建
+- CLI、GitHub Action、Web 仪表板、VS Code 扩展（从源码构建）、浏览器（WASM）扫描器
 - 实时测试网运行时保护合约发出链上审计事件
 - SARIF + JSON 输出、draft-07 架构、徽章生成器
 - 差异模式、监视模式、cargo-workspace 扫描、修补程序
 
 **进行中**（请参阅 [contrib-wave issues](https://github.com/HyperSafeD/Sanctifier/issues?q=contrib-wave+in%3Atitle)）
 - `/api/ai/explain` 的真实 LLM 提供商（当前为存根）
-- 编辑器无关的 `sanctifier lsp`，用于 Neovim / Helix / Zed
-- 流式 `--ndjson` 输出用于增量管道
 - GitHub PR 注释格式化程序，带有与基线的增量
 - 20 多条新引擎规则（授权竞争、TTL 增加、跨合约 `try_call`、通过解构的污点分析，…）
 
@@ -316,7 +311,7 @@ Sanctifier/
 
 ## 许可证
 
-MIT — 请参阅 [LICENSE](LICENSE)。
+采用 [MIT](LICENSE-MIT) 或 [Apache 2.0](LICENSE-APACHE) 许可，任选其一。
 
 <div align="center">
   <sub>为 Stellar Soroban 生态系统构建 · 主网不原谅 · 审计级，在 CI 中。</sub>

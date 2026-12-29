@@ -212,7 +212,7 @@ Delays are stored as an absolute timestamp (`proposal_time + delay`). This avoid
 
 - [Runtime Guards Integration](../runtime-guard-wrapper/README.md) — wrap this contract to log all executions
 - [Soroban Timelock Pattern](https://github.com/stellar/soroban-examples) — OpenZeppelin-style reference
-- [Sanctifier S006 Rule](../../docs/rules/s006-unsafe-patterns.md) — what patterns trigger this finding
+- [Sanctifier S006 Rule](../../docs/rules/S006.md) — what patterns trigger this finding
 
 ---
 

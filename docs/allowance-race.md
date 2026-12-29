@@ -57,5 +57,5 @@ cargo test -p allowance-race
 
 ## Further reading
 
-- [EIP-20 known attack](https://docs.google.com/document/d/1YLPtQxZu1eV3304M9GnR4bKMBBHFXqoiDFBe5QLHM4/edit)
+- [EIP-20](https://eips.ethereum.org/EIPS/eip-20), which describes the race under `approve`
 - [OpenZeppelin increaseAllowance](https://docs.openzeppelin.com/contracts/4.x/api/token/erc20#ERC20-increaseAllowance-address-uint256-)

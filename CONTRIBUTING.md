@@ -701,7 +701,7 @@ If your PR has not received a response within the SLA, ping `@HyperSafeD` in the
 
 - **Documentation**: Check [docs/](docs/) for detailed guides
 - **Issues**: Search [existing issues](https://github.com/HyperSafeD/Sanctifier/issues) or create a new one
-- **Discussions**: Use [GitHub Discussions](https://github.com/HyperSafeD/Sanctifier/discussions) for questions
+- **Questions**: Open an [issue](https://github.com/HyperSafeD/Sanctifier/issues)
 - **Security**: See [SECURITY.md](SECURITY.md) for vulnerability reporting
 
 Thank you for contributing to Sanctifier! 🛡️

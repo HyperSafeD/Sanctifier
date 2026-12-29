@@ -407,14 +407,13 @@ Chromatic has snapshot limits based on plan:
 - [Visual Testing Guide](https://storybook.js.org/docs/react/writing-tests/visual-testing)
 
 ### Support
-- [Chromatic Support](https://www.chromatic.com/support)
+- [Chromatic Documentation](https://www.chromatic.com/docs/)
 - [Storybook Discord](https://discord.gg/storybook)
 - [GitHub Discussions](https://github.com/storybookjs/storybook/discussions)
 
 ### Best Practices
 - [Visual Testing Handbook](https://storybook.js.org/tutorials/visual-testing-handbook/)
 - [Component Driven Development](https://www.componentdriven.org/)
-- [Chromatic Best Practices](https://www.chromatic.com/docs/best-practices)
 
 ## Maintenance
 

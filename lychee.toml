@@ -3,4 +3,13 @@ exclude = [
   '^https?://127\.0\.0\.1(:[0-9]+)?',
   '^https?://example\.com',
   '^http://example\.com',
+  # These refuse automated requests.
+  '^https://eprint\.iacr\.org/',
+  '^https://www\.npmjs\.com/',
+  '^https://ico\.org\.uk/',
+  '^https://soroban-testnet\.stellar\.org/?$',
+  '^https://friendbot\.stellar\.org/?$',
+  # Release checklist entries that exist only after the first release.
+  '^https://docs\.rs/sanctifier-cli',
+  '^https://github\.com/HyperSafeD/packages',
 ]

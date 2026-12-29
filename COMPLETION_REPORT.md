@@ -349,12 +349,12 @@ This implementation is **production-ready** and provides:
 
 | Question | Resource |
 |----------|----------|
-| How do I deploy? | [QUICK_START.md](../QUICK_START.md) |
-| How do I set up GitHub Actions? | [ci-cd-setup.md](../docs/ci-cd-setup.md) |
-| How does it work? | [ARCHITECTURE.md](../ARCHITECTURE.md) |
-| What if something breaks? | [SOROBAN_DEPLOYMENT.md - Troubleshooting](../SOROBAN_DEPLOYMENT.md#troubleshooting) |
-| What's included? | [IMPLEMENTATION_SUMMARY.md](../IMPLEMENTATION_SUMMARY.md) |
-| What's next? | [GETTING_STARTED.md](../GETTING_STARTED.md) |
+| How do I deploy? | [QUICK_START.md](./QUICK_START.md) |
+| How do I set up GitHub Actions? | [ci-cd-setup.md](./docs/ci-cd-setup.md) |
+| How does it work? | [ARCHITECTURE.md](./ARCHITECTURE.md) |
+| What if something breaks? | [SOROBAN_DEPLOYMENT.md - Troubleshooting](./SOROBAN_DEPLOYMENT.md#troubleshooting) |
+| What's included? | [IMPLEMENTATION_SUMMARY.md](./IMPLEMENTATION_SUMMARY.md) |
+| What's next? | [GETTING_STARTED.md](./GETTING_STARTED.md) |
 
 ---
 

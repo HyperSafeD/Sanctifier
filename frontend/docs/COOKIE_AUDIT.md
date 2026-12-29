@@ -273,7 +273,7 @@ The Sanctifier dashboard is **fully compliant** with GDPR/ePrivacy regulations a
 - **GDPR**: [Regulation (EU) 2016/679](https://gdpr-info.eu/)
 - **ePrivacy Directive**: [Directive 2002/58/EC](https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=CELEX:32002L0058)
 - **ICO Guidance**: [Cookies and similar technologies](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guide-to-pecr/cookies-and-similar-technologies/)
-- **CNIL Guidance**: [French Data Protection Authority - Cookies](https://www.cnil.fr/en/cookies-and-other-trackers)
+- **CNIL Guidance**: [French Data Protection Authority - Cookies](https://www.cnil.fr/en)
 
 ---
 
