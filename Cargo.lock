@@ -3572,6 +3572,7 @@ dependencies = [
  "serde-wasm-bindgen",
  "serde_json",
  "soroban-sdk",
+ "syn 2.0.119",
  "wasm-bindgen",
  "wasm-bindgen-test",
 ]

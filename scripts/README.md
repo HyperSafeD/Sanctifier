@@ -57,6 +57,7 @@ runs it or record the requirement here.
 | Script | What it does | Tools | Invoked by |
 |--------|--------------|-------|------------|
 | `build-contracts.sh` | Deterministic, reproducible build of all contract WASM files (fixed `SOURCE_DATE_EPOCH` and `RUSTFLAGS`). | `cargo`, `rustc`, `git` | Manual; described in `docs/contracts-ci.md` and `SECURITY.md` |
+| `build-browser-wasm.sh` | Builds the analysis engine the web app runs in the browser into `frontend/public/wasm` (`--check` fails if the committed build is older than the engine sources). Run it after changing `sanctifier-core` or `sanctifier-wasm`. | `git`; to build, `cargo` with the `wasm32-unknown-unknown` target and the `wasm-bindgen` version in `Cargo.lock` | `--check` in the WASM job in `ci.yml` |
 | `gen-contract-docs.sh` | Generates ABI / interface docs for every contract (`--check` verifies they are up to date; `SKIP_RUSTDOC=1` skips rustdoc). | `cargo`; `jq` optional | `make contract-docs`, `make contract-docs-check`; the contract-docs job in `ci.yml` |
 | `generate-provenance.sh` | Writes `CHECKSUMS.txt` covering every artifact in `data/release-manifest.json`, atomically. | `jq`; `sha256sum` or `shasum` | `provenance.yml` |
 | `verify-artifacts.sh` | Verifies every release artifact in the manifest is present and parseable (`--check` for CI). | `jq` | `provenance.yml` |

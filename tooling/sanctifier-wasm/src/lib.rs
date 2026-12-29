@@ -16,6 +16,7 @@
 //!
 //! # Exported functions
 //!
+//! * [`scan`] — run the same rule registry as `sanctifier analyze` (used by the web app).
 //! * [`analyze`] — run all analysis passes with default config.
 //! * [`analyze_with_config`] — run with a JSON-serialised [`SanctifyConfig`].
 //! * [`analyze_with_progress`] — run analysis and emit deterministic progress events.
@@ -39,7 +40,7 @@ mod validation;
 // Re-export the public API types so consumers can import them directly.
 pub use types::{
     AnalysisResult, CacheMetadata, ErrorResponse, Finding, ProgressEvent,
-    ProgressiveAnalysisResult, Summary,
+    ProgressiveAnalysisResult, ScanFinding, ScanReport, Summary,
 };
 
 // ── Internal wiring ────────────────────────────────────────────────────────────
@@ -58,6 +59,24 @@ fn make_error(error_code: &str, message: String) -> JsValue {
 }
 
 // ── Public WASM API ───────────────────────────────────────────────────────────
+
+/// Run the full rule registry over `source`, matching `sanctifier analyze`.
+///
+/// Returns a [`ScanReport`], or an [`ErrorResponse`] if the input is empty or
+/// over the size limits.
+#[wasm_bindgen]
+pub fn scan(source: &str) -> JsValue {
+    set_panic_hook();
+
+    if let Err(msg) = validation::validate_source(source) {
+        return make_error("INVALID_INPUT", msg);
+    }
+    if let Err(msg) = validation::check_memory_budget(source.len()) {
+        return make_error("MEMORY_BUDGET_EXCEEDED", msg);
+    }
+
+    serde_wasm_bindgen::to_value(&analysis::run_scan(source)).unwrap_or(JsValue::NULL)
+}
 
 /// Analyse Soroban contract source code with default configuration.
 ///
