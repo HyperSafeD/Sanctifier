@@ -12,6 +12,17 @@ Before opening an issue or pull request, review the project community policies:
 - [Pull Request Template](.github/PULL_REQUEST_TEMPLATE.md)
 - [Security Policy](.github/SECURITY.md)
 
+## Picking up an issue
+
+- **Comment on the issue to be assigned before you start.** A maintainer assigns one person per issue.
+- **One assignee, one pull request per issue.** A PR for an issue that is assigned to someone else is closed, even if it works. In November 2026 two PRs for the same issue were both merged and `main` stopped compiling for a month; this rule is how we avoid that.
+- If you stop working on an issue, say so in the issue so it can be reassigned. Issues with no activity for 14 days may be reassigned.
+- New here? Start with the [roadmap issue](https://github.com/HyperSafeD/Sanctifier/issues/2267) or the [`good first issue`](https://github.com/HyperSafeD/Sanctifier/labels/good%20first%20issue) label. Each roadmap issue lists the files involved and its acceptance criteria.
+
+## Branch protection
+
+`main` is protected. Every change lands through a pull request, and these checks must pass: `Continuous Integration (ubuntu-latest)`, `Build & Test`, `Build WASM Package`. Force-pushes to `main` are disabled, for maintainers too.
+
 ## Quick Start with GitHub Codespaces
 
 The fastest way to start contributing is using GitHub Codespaces, which provides a pre-configured development environment with all dependencies installed:
