@@ -363,7 +363,10 @@ fn test_min_quorum_blocks_queueing() {
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         client.queue(&proposer, &proposal_id);
     }));
-    assert!(result.is_err(), "queue should have failed for insufficient quorum");
+    assert!(
+        result.is_err(),
+        "queue should have failed for insufficient quorum"
+    );
 }
 
 #[test]
@@ -403,4 +406,3 @@ fn test_propose_mismatched_lengths() {
         &symbol_short!("prop"),
     );
 }
-

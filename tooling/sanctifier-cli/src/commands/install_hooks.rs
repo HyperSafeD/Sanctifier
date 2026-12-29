@@ -101,9 +101,7 @@ impl HookInstaller {
     /// without touching the existing content.  The sentinel comment is included
     /// so future runs can detect the already-chained hook.
     pub fn chain_hook(hook_path: &Path, hook_name: &str) -> anyhow::Result<()> {
-        let tail = format!(
-            "\n# Sanctifier — chained by sanctifier install-hooks\nsanctifier analyze --quiet --severity high\n"
-        );
+        let tail = "\n# Sanctifier — chained by sanctifier install-hooks\nsanctifier analyze --quiet --severity high\n";
         let mut file = fs::OpenOptions::new().append(true).open(hook_path)?;
         use std::io::Write;
         file.write_all(tail.as_bytes())?;
@@ -369,9 +367,18 @@ mod tests {
         HookInstaller::chain_hook(&hook_path, "pre-commit").unwrap();
 
         let content = fs::read_to_string(&hook_path).unwrap();
-        assert!(content.contains("npm run lint"), "original content preserved");
-        assert!(content.contains(SANCTIFIER_SENTINEL), "sentinel present after chain");
-        assert!(content.contains("sanctifier analyze"), "analyze command appended");
+        assert!(
+            content.contains("npm run lint"),
+            "original content preserved"
+        );
+        assert!(
+            content.contains(SANCTIFIER_SENTINEL),
+            "sentinel present after chain"
+        );
+        assert!(
+            content.contains("sanctifier analyze"),
+            "analyze command appended"
+        );
     }
 
     #[test]
@@ -445,7 +452,10 @@ mod tests {
         assert!(result.is_ok());
         let content = fs::read_to_string(&hook_path).unwrap();
         // Should be replaced entirely with the generated hook.
-        assert!(!content.contains("npm run lint"), "third-party content removed by --force");
+        assert!(
+            !content.contains("npm run lint"),
+            "third-party content removed by --force"
+        );
         assert_eq!(content, PRE_COMMIT_HOOK);
     }
 

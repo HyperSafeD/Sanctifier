@@ -3,10 +3,10 @@ extern crate std;
 use crate::{HeartbeatEvent, OracleContract, OracleContractClient};
 use soroban_sdk::{
     testutils::{Address as _, Events, Ledger},
-    vec, Address, Env, IntoVal,
+    vec, Address, Env, TryIntoVal, Vec,
 };
 
-fn setup_oracle(env: &Env) -> (OracleContractClient, Vec<Address>) {
+fn setup_oracle(env: &Env) -> (OracleContractClient<'_>, Vec<Address>) {
     let contract_id = env.register_contract(None, OracleContract);
     let client = OracleContractClient::new(env, &contract_id);
 
@@ -14,7 +14,12 @@ fn setup_oracle(env: &Env) -> (OracleContractClient, Vec<Address>) {
     let validator2 = Address::generate(env);
     let validator3 = Address::generate(env);
 
-    let validators = vec![env, validator1.clone(), validator2.clone(), validator3.clone()];
+    let validators = vec![
+        env,
+        validator1.clone(),
+        validator2.clone(),
+        validator3.clone(),
+    ];
     let threshold = 2u32;
 
     client.init(&validators, &threshold);
@@ -37,15 +42,13 @@ fn test_heartbeat_no_data() {
 
     // Verify heartbeat event was emitted
     let events = env.events().all();
-    let last_event = events.last().unwrap();
+    let (_, topics, data) = events.last().unwrap();
 
-    assert_eq!(
-        last_event.topics.first().unwrap(),
-        soroban_sdk::symbol_short!("heartbeat").into_val(&env)
-    );
+    let topic: soroban_sdk::Symbol = topics.first().unwrap().try_into_val(&env).unwrap();
+    assert_eq!(topic, soroban_sdk::symbol_short!("heartbeat"));
 
     // Event data should show no last update
-    let heartbeat_event: HeartbeatEvent = last_event.data.clone().try_into_val(&env).unwrap();
+    let heartbeat_event: HeartbeatEvent = data.clone().try_into_val(&env).unwrap();
     assert_eq!(heartbeat_event.last_update, 0);
     assert_eq!(heartbeat_event.current_time, 1000);
     assert_eq!(heartbeat_event.time_since_update, 1000);
@@ -69,9 +72,9 @@ fn test_heartbeat_with_recent_data() {
 
     // Verify heartbeat event
     let events = env.events().all();
-    let last_event = events.last().unwrap();
+    let (_, _topics, data) = events.last().unwrap();
 
-    let heartbeat_event: HeartbeatEvent = last_event.data.clone().try_into_val(&env).unwrap();
+    let heartbeat_event: HeartbeatEvent = data.clone().try_into_val(&env).unwrap();
     assert_eq!(heartbeat_event.last_update, 1000);
     assert_eq!(heartbeat_event.current_time, 1300);
     assert_eq!(heartbeat_event.time_since_update, 300);
@@ -95,9 +98,9 @@ fn test_heartbeat_with_stale_data() {
 
     // Verify heartbeat shows significant time elapsed
     let events = env.events().all();
-    let last_event = events.last().unwrap();
+    let (_, _topics, data) = events.last().unwrap();
 
-    let heartbeat_event: HeartbeatEvent = last_event.data.clone().try_into_val(&env).unwrap();
+    let heartbeat_event: HeartbeatEvent = data.clone().try_into_val(&env).unwrap();
     assert_eq!(heartbeat_event.last_update, 1000);
     assert_eq!(heartbeat_event.current_time, 10000);
     assert_eq!(heartbeat_event.time_since_update, 9000);
@@ -113,7 +116,7 @@ fn test_is_alive_no_data() {
     env.ledger().set_timestamp(1000);
 
     // Should return false when no price data exists
-    assert_eq!(client.is_alive(&3600), false);
+    assert!(!client.is_alive(&3600));
 }
 
 #[test]
@@ -132,13 +135,13 @@ fn test_is_alive_with_fresh_data() {
     env.ledger().set_timestamp(1500);
 
     // Should be alive with max_age of 3600 seconds
-    assert_eq!(client.is_alive(&3600), true);
+    assert!(client.is_alive(&3600));
 
     // Should be alive with max_age of 500 seconds (exactly at boundary)
-    assert_eq!(client.is_alive(&500), true);
+    assert!(client.is_alive(&500));
 
     // Should NOT be alive with max_age of 499 seconds
-    assert_eq!(client.is_alive(&499), false);
+    assert!(!client.is_alive(&499));
 }
 
 #[test]
@@ -157,13 +160,13 @@ fn test_is_alive_with_stale_data() {
     env.ledger().set_timestamp(5000);
 
     // Should NOT be alive with max_age of 3600 seconds
-    assert_eq!(client.is_alive(&3600), false);
+    assert!(!client.is_alive(&3600));
 
     // Should be alive with max_age of 4000 seconds (exactly at boundary)
-    assert_eq!(client.is_alive(&4000), true);
+    assert!(client.is_alive(&4000));
 
     // Should be alive with max_age of 5000 seconds
-    assert_eq!(client.is_alive(&5000), true);
+    assert!(client.is_alive(&5000));
 }
 
 #[test]
@@ -182,15 +185,14 @@ fn test_is_alive_allows_non_reverting_checks() {
     env.ledger().set_timestamp(5000);
 
     // is_alive returns false without reverting
-    assert_eq!(client.is_alive(&100), false);
+    assert!(!client.is_alive(&100));
 
     // Can safely check before calling get_price
     if client.is_alive(&100) {
         // This branch won't execute
-        assert!(false, "Should not reach here");
+        panic!("Should not reach here");
     } else {
         // Safe to handle the stale case
-        assert!(true);
     }
 }
 
@@ -203,7 +205,7 @@ fn test_monitoring_workflow() {
 
     // Initial state - oracle initialized but no price data
     env.ledger().set_timestamp(1000);
-    assert_eq!(client.is_alive(&3600), false);
+    assert!(!client.is_alive(&3600));
 
     // Price feed comes online
     let signers = vec![&env, validators.get(0).unwrap(), validators.get(1).unwrap()];
@@ -211,12 +213,12 @@ fn test_monitoring_workflow() {
 
     // Monitoring check 1: 10 seconds later
     env.ledger().set_timestamp(1010);
-    assert_eq!(client.is_alive(&60), true);
+    assert!(client.is_alive(&60));
     client.heartbeat();
 
     // Monitoring check 2: 30 seconds after first update
     env.ledger().set_timestamp(1030);
-    assert_eq!(client.is_alive(&60), true);
+    assert!(client.is_alive(&60));
     client.heartbeat();
 
     // New price update
@@ -225,17 +227,17 @@ fn test_monitoring_workflow() {
 
     // Monitoring check 3: Feeder still alive
     env.ledger().set_timestamp(1080);
-    assert_eq!(client.is_alive(&60), true);
+    assert!(client.is_alive(&60));
     client.heartbeat();
 
     // Monitoring check 4: Feeder goes offline (120 seconds with no update)
     env.ledger().set_timestamp(1200);
-    assert_eq!(client.is_alive(&60), false);
+    assert!(!client.is_alive(&60));
     client.heartbeat();
 
     // Verify last heartbeat shows staleness
     let events = env.events().all();
-    let last_event = events.last().unwrap();
-    let heartbeat_event: HeartbeatEvent = last_event.data.clone().try_into_val(&env).unwrap();
+    let (_, _topics, data) = events.last().unwrap();
+    let heartbeat_event: HeartbeatEvent = data.clone().try_into_val(&env).unwrap();
     assert_eq!(heartbeat_event.time_since_update, 150); // 1200 - 1050
 }

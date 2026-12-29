@@ -77,10 +77,12 @@ mkdir -p "${OUT_DIR}"
 
 # Build JSON incrementally
 TMPFILE=$(mktemp)
-echo "{" > "${TMPFILE}"
-echo '  "schema_version": "1",' >> "${TMPFILE}"
-echo '  "generated_at": "'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'",' >> "${TMPFILE}"
-echo '  "contracts": {' >> "${TMPFILE}"
+{
+  echo "{"
+  echo '  "schema_version": "1",'
+  echo '  "generated_at": "'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'",'
+  echo '  "contracts": {'
+} > "${TMPFILE}"
 
 first_contract=true
 for entry in "${CONTRACTS[@]}"; do
@@ -142,9 +144,11 @@ for entry in "${CONTRACTS[@]}"; do
   echo "    ${contract_key}: ${fn_count} function(s), ${err_count} error variant(s)"
 done
 
-echo "" >> "${TMPFILE}"
-echo "  }" >> "${TMPFILE}"
-echo "}" >> "${TMPFILE}"
+{
+  echo ""
+  echo "  }"
+  echo "}"
+} >> "${TMPFILE}"
 
 # ---------------------------------------------------------------------------
 # Step 3 – write or diff

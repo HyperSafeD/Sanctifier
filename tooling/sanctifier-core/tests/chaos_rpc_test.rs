@@ -16,16 +16,14 @@ where
     let addr = listener.local_addr().expect("failed to get local addr");
 
     thread::spawn(move || {
-        for stream in listener.incoming() {
-            if let Ok(mut stream) = stream {
-                let mut buffer = [0u8; 1024];
-                let _ = stream.read(&mut buffer);
-                let req_text = String::from_utf8_lossy(&buffer);
+        for mut stream in listener.incoming().flatten() {
+            let mut buffer = [0u8; 1024];
+            let _ = stream.read(&mut buffer);
+            let req_text = String::from_utf8_lossy(&buffer);
 
-                let response_str = handler(&req_text);
-                let _ = stream.write_all(response_str.as_bytes());
-                let _ = stream.flush();
-            }
+            let response_str = handler(&req_text);
+            let _ = stream.write_all(response_str.as_bytes());
+            let _ = stream.flush();
         }
     });
 

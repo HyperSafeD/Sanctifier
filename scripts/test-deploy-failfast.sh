@@ -44,6 +44,7 @@ EOF
 printf '#!/bin/bash\nexit 0\n' > "$STUBS/cargo"
 printf '#!/bin/bash\nexit 0\n' > "$STUBS/jq"
 # deploy.sh's dry-run uses sha256sum, which macOS does not ship.
+# shellcheck disable=SC2016  # $1 is expanded by the stub at runtime, not now
 printf '#!/bin/bash\necho "deadbeef  $1"\n' > "$STUBS/sha256sum"
 chmod +x "$STUBS"/*
 

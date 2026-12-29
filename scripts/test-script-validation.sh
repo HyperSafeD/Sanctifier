@@ -74,7 +74,7 @@ assert_fails() {
     output=$(eval "$cmd" 2>&1)
     exit_code=$?
 
-    if [ $exit_code -eq 0 ]; then
+    if [ "$exit_code" -eq 0 ]; then
         echo -e "${RED}FAILED${NC} (Expected failure, but got success)"
         FAILED=$((FAILED + 1))
         return 1
@@ -93,6 +93,7 @@ assert_fails() {
     fi
 }
 
+# shellcheck disable=SC2329  # helper kept for future success-path tests
 assert_success() {
     local cmd=$1
     local description=$2
@@ -102,7 +103,7 @@ assert_success() {
     output=$(eval "$cmd" 2>&1)
     exit_code=$?
 
-    if [ $exit_code -eq 0 ]; then
+    if [ "$exit_code" -eq 0 ]; then
         echo -e "${GREEN}PASSED${NC}"
     else
         echo -e "${RED}FAILED${NC} (Expected success, but got failure with exit code $exit_code)"

@@ -12,9 +12,10 @@ inputs:
     default: "."
   version:
     description: >-
-      Version of sanctifier-cli to install (e.g. 0.2.3). If omitted and the
-      action is used via a semver tag (e.g. HyperSafeD/Sanctifier@v0.2.3),
-      the tag version is used automatically.
+      Expected version of sanctifier-cli (e.g. 0.2.3). The CLI is built from
+      the action checkout (pin the action to a tag such as
+      HyperSafeD/Sanctifier@v0.1.0 to select the version); if this input is
+      set it must match the version built from the checkout.
     required: false
     default: ""
   min-severity:
@@ -38,7 +39,7 @@ inputs:
     required: false
     default: "false"
   use-docker:
-    description: Run sanctifier via the ghcr.io/hypersafed/sanctifier Docker image instead of installing via cargo
+    description: Run sanctifier via the ghcr.io/hypersafed/sanctifier Docker image instead of building the CLI from source
     required: false
     default: "false"
 
@@ -51,6 +52,7 @@ runs:
   using: composite
   steps:
     - name: Validate action inputs
+      id: validate-inputs
       shell: bash
       run: |
         python "${{ github.action_path }}/scripts/action_inputs.py" \
@@ -74,15 +76,19 @@ runs:
 
         version="$(cat "$RUNNER_TEMP/sanctifier_cli_version" || true)"
         if [ "${SANCTIFIER_ACTION_DEBUG:-false}" = "true" ]; then
-          echo "[sanctifier-action][debug] action_ref=${{ github.action_ref }} requested_version=${{ inputs.version }} resolved_version=${version:-latest}"
+          echo "[sanctifier-action][debug] action_ref=${{ github.action_ref }} requested_version=${{ inputs.version }} resolved_version=${version:-from-checkout}"
         fi
-        if [ -n "$version" ]; then
-          echo "Installing sanctifier-cli==$version"
-          cargo install sanctifier-cli --locked --version "$version"
-        else
-          echo "Installing sanctifier-cli (latest)"
-          cargo install sanctifier-cli --locked
+        # sanctifier-cli is not published to crates.io yet, so build it from
+        # the action's own checkout. Pinning the action ref (e.g. @v0.1.0)
+        # selects the CLI version.
+        echo "Building sanctifier-cli from source at ${{ github.action_path }}"
+        cargo install --locked --path "${{ github.action_path }}/tooling/sanctifier-cli" --force
+        built_version="$(sanctifier version | head -n1 | awk '{print $2}')"
+        if [ -n "$version" ] && [ "$built_version" != "$version" ]; then
+          echo "::error::Requested sanctifier-cli $version but the action checkout builds $built_version. Pin the action to the matching tag (e.g. HyperSafeD/Sanctifier@v${version}) or remove the version input."
+          exit 1
         fi
+        echo "Using sanctifier-cli $built_version"
 
     - name: Analyze project (native)
       if: ${{ inputs.use-docker != 'true' }}
@@ -142,6 +148,9 @@ runs:
 
     - name: Summarize findings
       id: summarize
+      # Run even when the analyze step failed on findings (exit 1), so the
+      # summary and SARIF upload still happen before the job fails.
+      if: ${{ always() && steps.validate-inputs.outcome != 'failure' }}
       shell: bash
       run: |
         python "${{ github.action_path }}/scripts/action_summary.py" \
@@ -152,7 +161,8 @@ runs:
 
     - name: Upload SARIF
       if: >-
-        ${{ env.SANCTIFIER_ACTION_FORMAT == 'sarif'
+        ${{ always()
+          && env.SANCTIFIER_ACTION_FORMAT == 'sarif'
           && env.SANCTIFIER_ACTION_UPLOAD_SARIF == 'true'
           && !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork) }}
       uses: github/codeql-action/upload-sarif@dd903d2e4f5405488e5ef1422510ee31c8b32357 # v3

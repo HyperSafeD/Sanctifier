@@ -47,7 +47,7 @@ for target in $FUZZ_TARGETS; do
   echo "Fuzzing target: $target"
   
   cargo fuzz run "$target" \
-    --jobs $(nproc) \
+    --jobs "$(nproc)" \
     --release \
     -- \
     -max_total_time="$DURATION_SECONDS" \

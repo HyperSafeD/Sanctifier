@@ -24,8 +24,11 @@
 //! ```rust,no_run
 //! use sanctifier_cli::config::Config;
 //!
-//! let config = Config::from_file("sanctify.toml")?;
-//! let rules = config.enabled_rules();  // Zero-copy access
+//! fn main() -> Result<(), Box<dyn std::error::Error>> {
+//!     let config = Config::from_file("sanctify.toml")?;
+//!     let rules = config.enabled_rules(); // Zero-copy access
+//!     Ok(())
+//! }
 //! ```
 
 use serde::{Deserialize, Serialize};
@@ -156,19 +159,14 @@ impl ConfigFlags {
 }
 
 /// Severity threshold enum (4 bytes vs ~24 bytes for String).
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum SeverityThreshold {
+    #[default]
     Low,
     Medium,
     High,
     Critical,
-}
-
-impl Default for SeverityThreshold {
-    fn default() -> Self {
-        Self::Low
-    }
 }
 
 /// Cache configuration with lazy loading optimization.
@@ -235,7 +233,12 @@ impl Config {
     /// # Example
     ///
     /// ```rust,no_run
-    /// let config = Config::from_file("sanctify.toml")?;
+    /// use sanctifier_cli::config::Config;
+    ///
+    /// fn main() -> Result<(), Box<dyn std::error::Error>> {
+    ///     let config = Config::from_file("sanctify.toml")?;
+    ///     Ok(())
+    /// }
     /// ```
     pub fn from_file<P: AsRef<Path>>(path: P) -> Result<Self, std::io::Error> {
         let contents = std::fs::read_to_string(path)?;
@@ -250,6 +253,7 @@ impl Config {
     /// - Pre-sizes collections based on typical usage patterns
     /// - Interns common strings to reduce duplicates
     /// - Uses boxed slices for fixed-size collections
+    #[allow(clippy::should_implement_trait)]
     pub fn from_str(s: &str) -> Result<Self, toml::de::Error> {
         let inner: ConfigInner = toml::from_str(s)?;
         Ok(Self {
@@ -528,6 +532,10 @@ mod tests {
     fn test_config_is_arc_wrapped() {
         // Config itself should be small (just a single Arc pointer)
         let size = std::mem::size_of::<Config>();
-        assert_eq!(size, std::mem::size_of::<usize>(), "Config should be exactly one Arc pointer");
+        assert_eq!(
+            size,
+            std::mem::size_of::<usize>(),
+            "Config should be exactly one Arc pointer"
+        );
     }
 }

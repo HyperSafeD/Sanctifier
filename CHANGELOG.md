@@ -17,6 +17,10 @@ See [VERSIONING_POLICY.md](./VERSIONING_POLICY.md) for the detailed policy on wh
 
 ### Added
 
+- Vulnerability database schema (`schemas/vulnerability-db.json`) accepts an optional `rule`
+  field (finding code such as `Z001`) on entries; the bundled database already used it on its
+  ZK entries, which previously failed `npm run lint:db`.
+
 - Frontend: breadcrumb navigation, a `/contracts` explorer (search, risk filter, sort, risk badges), a `/audit`
   report page with PDF and SARIF export, and a global ⌘K / Ctrl+K command palette (#1672, #1674, #1675, #1677).
 

@@ -11,14 +11,13 @@
 
   ### Catch the bug before someone else cashes it.
 
-  **Security copilot for Stellar Soroban smart contracts** — static analysis, formal verification with Z3, on-chain runtime guards, and an auditor-friendly dashboard, all driven by a single SARIF-clean engine.
+  **Security copilot for Stellar Soroban smart contracts** — static analysis, on-chain runtime guards, and an auditor-friendly dashboard, all driven by a single SARIF-clean engine.
 
   [![CI](https://github.com/HyperSafeD/Sanctifier/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HyperSafeD/Sanctifier/actions/workflows/ci.yml)
   [![Codecov](https://codecov.io/gh/HyperSafeD/Sanctifier/graph/badge.svg)](https://codecov.io/gh/HyperSafeD/Sanctifier)
-  [![crates.io](https://img.shields.io/crates/v/sanctifier-cli.svg)](https://crates.io/crates/sanctifier-cli)
   [![Soroban Testnet](https://img.shields.io/badge/Soroban%20Testnet-Live-2dd4bf?style=flat-square&logo=stellar)](LIVE_TESTNET.md)
   [![Testnet Monitor](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/HyperSafeD/Sanctifier/monitor/badges/testnet-monitor.json)](LIVE_TESTNET.md)
-  [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+  [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 </div>
 
 ---
@@ -50,7 +49,7 @@ Every finding has a stable code — `S001..S012` — so you can filter, suppress
 | [`S008`](docs/rules/S008.md) | Inconsistent or missing event emissions | Wallets and indexers go blind |
 | [`S009`](docs/rules/S009.md) | Unhandled `Result` return values | Silent failures masquerading as success |
 | [`S010`](docs/rules/S010.md) | Upgrade / admin / governance risk | Single-key takeover paths |
-| [`S011`](docs/rules/S011.md) | Z3-disproved invariants | Mathematical guarantees you don't have |
+| [`S011`](docs/rules/S011.md) | Z3-disproved invariants (requires `sanctifier-core`'s `smt` feature; not enabled in the CLI) | Mathematical guarantees you don't have |
 | [`S012`](docs/rules/S012.md) | SEP-41 token interface deviations | Wallets reject your token |
 
 ### Vulnerability Database
@@ -97,11 +96,12 @@ Same engine under all of them (it cross-compiles to WASM for the browser path), 
 ## 30-second quickstart
 
 > [!NOTE]
-> **No Z3 needed to install.** `sanctifier-cli` depends on `sanctifier-core` with default features off, so `cargo install` never compiles Z3 and needs no C toolchain. libz3 is only required when you build the workspace from source or depend on `sanctifier-core` with its default `smt` feature — see [Install options](#install-options).
+> **No Z3 needed to build the CLI.** `sanctifier-cli` depends on `sanctifier-core` with default features off, so building it never compiles Z3 and needs no C toolchain. libz3 is only required when you build the whole workspace or depend on `sanctifier-core` with its default `smt` feature — see [Install options](#install-options).
 
 ```bash
-# 1. install (Rust 1.78+)
-cargo install sanctifier-cli
+# 1. install from source (Rust 1.78+, no Z3 needed)
+git clone https://github.com/HyperSafeD/Sanctifier && cd Sanctifier
+cargo install --path tooling/sanctifier-cli --locked
 
 # 2. scan
 sanctifier analyze ./contracts
@@ -144,10 +144,11 @@ Exit code is `1` when critical/high findings are present — wire it into CI as-
 
 ## Wire it into your repo (in one PR)
 
+Drop this into `.github/workflows/sanctifier.yml`:
+
 ```yaml
-# .github/workflows/sanctifier.yml
 name: Sanctifier
-on: [pull_request, push]
+on: [pull_request]
 permissions: { contents: read, security-events: write }
 jobs:
   scan:
@@ -155,14 +156,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: HyperSafeD/Sanctifier@main
-        with:
-          path: .
-          format: sarif
-          min-severity: high
-          upload-sarif: "true"
 ```
 
-SARIF lands in GitHub code-scanning so reviewers see annotations inline on PRs.
+That is the whole setup: the action builds the CLI from source (no crates.io
+publish needed, no extra tools), scans the repo, and uploads SARIF to GitHub
+code scanning so findings appear inline on the PR.
+
+A complete runnable example — a small vulnerable contract plus the workflow
+above — lives in [`examples/github-action-demo/`](examples/github-action-demo/).
 
 > [!TIP]
 > Ensure you have `security-events: write` permissions enabled in your GitHub Actions settings for SARIF uploads to succeed.
@@ -189,52 +190,39 @@ npm run dev
 
 ## Install options
 
-> [!TIP]
-> **Quick start:** For most users, `cargo install sanctifier-cli` is all you need.
+> [!NOTE]
+> Sanctifier is not yet published to crates.io, npm, Homebrew, Scoop, winget,
+> or GitHub Releases. The two supported ways to run it today are the GitHub
+> Action and building from source.
 
-### Installation Methods
+### GitHub Action (recommended for CI)
 
-Every channel below is published automatically from the release workflow on each tagged version.
+See [Wire it into your repo](#wire-it-into-your-repo-in-one-pr). The action
+builds `sanctifier-cli` from the pinned checkout and uploads SARIF to GitHub
+code scanning.
 
-| Method | Command | Best for |
-|--------|---------|----------|
-| **Cargo (recommended)** | `cargo install sanctifier-cli` | Most users; needs Rust 1.78+, no Z3 or C toolchain |
-| **npm / npx** | `npx @hypersafed/sanctifier-cli analyze ./contracts` | macOS & Linux with no Rust toolchain; fetches the release binary on first run (Node 18+) |
-| **Homebrew** | `brew install HyperSafeD/sanctifier/sanctifier` | macOS and Linuxbrew |
-| **Scoop (Windows)** | `scoop install https://raw.githubusercontent.com/HyperSafeD/Sanctifier/main/scoop/sanctifier.json` | Windows, with auto-update on new releases |
-| **winget (Windows)** | `winget install HyperSafeD.Sanctifier` | Windows, system package manager |
-| **Docker** | `docker run --rm -v $PWD:/src ghcr.io/hypersafed/sanctifier analyze /src` | No local Rust needed |
-| **GitHub Codespaces** | [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/HyperSafeD/Sanctifier) | Cloud IDE, pre-configured |
-| **From source** | `git clone https://github.com/HyperSafeD/Sanctifier && cd Sanctifier && make dev-setup && make release` | Latest development version; **needs libz3** (see below) |
+### Build from source
 
-### Pre-built Binaries
-
-Direct downloads for your platform (no Rust toolchain required):
-
-| Platform | Download | Verification |
-|----------|----------|--------------|
-| **Linux (x86_64)** | [Download](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-linux-amd64) | [SHA256](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-linux-amd64.sha256) |
-| **Linux (musl)** | [Download](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-linux-amd64-musl) | [SHA256](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-linux-amd64-musl.sha256) |
-| **macOS (Intel)** | [Download](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-macos-amd64) | [SHA256](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-macos-amd64.sha256) |
-| **macOS (Apple Silicon)** | [Download](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-macos-arm64) | [SHA256](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-macos-arm64.sha256) |
-| **Windows** | [Download](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-windows-amd64.exe) | [SHA256](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-windows-amd64.exe.sha256) |
-
-**Verifying binaries:** Each release includes SHA256 checksums for integrity verification:
+Needs Rust 1.78+ (via [rustup](https://rustup.rs)). Building the CLI does
+**not** need Z3.
 
 ```bash
-# Linux/macOS
-curl -LO https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-linux-amd64
-curl -LO https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-linux-amd64.sha256
-sha256sum -c sanctifier-linux-amd64.sha256
-
-# Windows (PowerShell)
-(Get-FileHash sanctifier-windows-amd64.exe).Hash -eq (Get-Content sanctifier-windows-amd64.exe.sha256)
+git clone https://github.com/HyperSafeD/Sanctifier
+cd Sanctifier
+cargo install --path tooling/sanctifier-cli --locked
 ```
+
+This installs the `sanctifier` binary into `~/.cargo/bin` (make sure that
+directory is on your `PATH`). It takes roughly 1–2 minutes on a laptop.
+
+### Dashboard (local)
+
+See [Run the dashboard locally](#run-the-dashboard-locally).
 
 ### System Requirements
 
-**To install and run the CLI:**
-- Rust 1.78+ (only when installing via cargo; the binary, Docker, npx, Homebrew, Scoop and winget channels need no toolchain)
+**To build and run the CLI:**
+- Rust 1.78+ (for `cargo install --path`)
 - 2GB RAM
 - 500MB disk space
 
@@ -290,14 +278,12 @@ sanctifier analyze --help
 
 ### Updating Sanctifier
 
-Keep your installation up-to-date:
+Pull the latest source and reinstall:
 
 ```bash
-# Update via cargo
-cargo install sanctifier-cli --force
-
-# Or use built-in updater with integrity checks
-sanctifier update
+cd Sanctifier
+git pull
+cargo install --path tooling/sanctifier-cli --locked --force
 ```
 
 ### Troubleshooting Installation
@@ -312,7 +298,7 @@ sanctifier update
 > 2. **"failed to compile z3-sys"** (building from source, or depending on `sanctifier-core` directly)
 >    - Install Z3 development libraries (see System Requirements above)
 >    - Or build `sanctifier-core` without the `smt` feature (see [Building without Z3](#building-without-z3))
->    - Installing the CLI with `cargo install sanctifier-cli` never hits this — it does not build Z3
+>    - Building the CLI with `cargo install --path tooling/sanctifier-cli --locked` never hits this — it does not build Z3
 >
 > 3. **"sanctifier: command not found" after installation**
 >    - Ensure `~/.cargo/bin` is in your PATH
@@ -380,11 +366,9 @@ sanctifier callgraph  [PATH] --output callgraph.dot
 sanctifier harness    [PATH] --output fuzz-harness --target afl|honggfuzz|both
 sanctifier badge      --report report.json --svg-output sanctifier.svg
 sanctifier fix        [PATH] --rule S003  # apply patcher fixes
-sanctifier verify     [PATH]              # Z3-only invariant pass
-sanctifier deploy     [PATH] --network testnet|futurenet|mainnet
+sanctifier verify     [PATH]              # verify local source against on-chain bytecode
 sanctifier doctor                         # environment diagnostics
 sanctifier init       [PATH]              # scaffold project + .sanctify.toml
-sanctifier update                         # self-update with checksum check
 ```
 
 Every subcommand accepts `--format json` for machine consumption. Use `--format ndjson` with `analyze` for streaming line-delimited output (one JSON object per finding, final `{"event":"done"}`).
