@@ -4,7 +4,8 @@ This note documents how the dashboard behaves when backend analysis is unavailab
 
 ## Scope and owner files
 
-- Analyze API route: `frontend/app/api/analyze/route.ts`
+- In-browser engine: `frontend/app/lib/browser-analyzer.ts`, `frontend/public/wasm/`
+- Optional analyze API route: `frontend/app/api/analyze/route.ts`
 - Dashboard upload/parse flow: `frontend/app/dashboard/page.tsx`
 - Upload controls: `frontend/app/components/DashboardHeader.tsx`
 - Finding filter logic: `frontend/app/lib/finding-filters.ts`
@@ -18,14 +19,15 @@ This note documents how the dashboard behaves when backend analysis is unavailab
 - Uploading or pasting JSON works without the `sanctifier` binary.
 - This mode is ideal for UI iteration, triage review, and reproducible demos.
 
-### Contract upload mode (requires local tooling)
+### Contract upload mode (offline-safe)
 
-- Contract upload posts source to `/api/analyze`.
-- The route executes `sanctifier analyze --format json` using:
-  - `SANCTIFIER_BIN` if set
-  - `sanctifier` in PATH otherwise
-- Missing binary, timeout, invalid content type, unsupported extension, invalid UTF-8, and oversized payloads return explicit API errors.
-- The dashboard now validates extension and size client-side before upload and surfaces errors immediately.
+- Contracts are analyzed in the browser; nothing is uploaded and no `sanctifier` binary is needed.
+- Files that are empty, over 250 KB, not a Soroban contract, or not valid Rust show an error, as does an analysis that takes longer than 30 seconds.
+- The dashboard validates extension and size client-side before upload and surfaces errors immediately.
+
+### Server-side API (optional)
+
+- `/api/analyze` runs `sanctifier analyze --format json` only when `SANCTIFIER_BIN` is set, and returns `503` otherwise. No page depends on it.
 
 ### Finding-code filtering mode
 

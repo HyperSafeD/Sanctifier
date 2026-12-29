@@ -11,7 +11,7 @@ them is version-controlled in [`monitoring/grafana/sanctifier-api.json`](../moni
 
 | Env var | Effect |
 | --- | --- |
-| `METRICS_TOKEN` | When set, scrapers must send `Authorization: Bearer <token>`; other requests get `401`. When unset the endpoint is open, so set it on any publicly reachable deployment. |
+| `METRICS_TOKEN` | When set, scrapers must send `Authorization: Bearer <token>`; other requests get `401`. When unset, the endpoint is closed in production (`401`) and open in development. |
 
 A ready-to-merge scrape job is in [`monitoring/prometheus/scrape-config.yml`](../monitoring/prometheus/scrape-config.yml).
 
@@ -23,7 +23,7 @@ PromQL. Counters reset when an instance restarts; `rate()` handles that.
 
 | Metric | Type | Labels | Meaning |
 | --- | --- | --- | --- |
-| `sanctifier_http_request_duration_seconds` | histogram | `route`, `method`, `status` | Time until the route handler returns its response. For the streaming routes (`/api/analyze` GET, `/api/analyze/stream`) this is time to first byte. |
+| `sanctifier_http_request_duration_seconds` | histogram | `route`, `method`, `status` | Time until the route handler returns its response. |
 | `sanctifier_http_requests_total` | counter | `route`, `method`, `status` | All API requests. |
 | `sanctifier_http_request_errors_total` | counter | `route`, `method`, `status` | Requests that returned 5xx or threw. Unhandled exceptions are recorded as `status="500"`. |
 | `sanctifier_http_requests_in_flight` | gauge | `route`, `method` | Requests currently being handled. |

@@ -16,7 +16,7 @@ This note documents the current report export behavior in `frontend` and the gua
 - Users can load JSON by:
   - pasting report JSON into the dashboard text area
   - uploading a `.json` file
-  - uploading a Rust contract (`.rs`) and letting `/api/analyze` return findings
+  - uploading a Rust contract (`.rs`) and analyzing it in the browser
 - Parsed data is normalized and transformed before rendering.
 
 ### PDF
