@@ -118,6 +118,9 @@ jobs:
           cargo test -p sanctifier-core --all-features
           cargo test -p sanctifier-cli
 
+      - name: Compare the browser engine with the CLI
+        run: node scripts/check-wasm-parity.mjs target/debug/sanctifier
+
       - name: Run deploy script fail-fast tests
         run: bash scripts/test-deploy-failfast.sh
 
@@ -160,12 +163,6 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-
-      - name: Build WASM stub
-        run: |
-          mkdir -p tooling/sanctifier-wasm/pkg
-          echo '{"name":"@sanctifier/wasm","version":"0.0.0","main":"index.js"}' > tooling/sanctifier-wasm/pkg/package.json
-          echo 'module.exports = {};' > tooling/sanctifier-wasm/pkg/index.js
 
       - name: Install frontend dependencies
         run: cd frontend && npm install
@@ -243,12 +240,6 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Build WASM stub
-        run: |
-          mkdir -p tooling/sanctifier-wasm/pkg
-          echo '{"name":"@sanctifier/wasm","version":"0.0.0","main":"index.js"}' > tooling/sanctifier-wasm/pkg/package.json
-          echo 'module.exports = {};' > tooling/sanctifier-wasm/pkg/index.js
-
       - name: Install frontend dependencies
         run: cd frontend && npm install
 
@@ -281,12 +272,6 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-
-      - name: Build WASM stub
-        run: |
-          mkdir -p tooling/sanctifier-wasm/pkg
-          echo '{"name":"@sanctifier/wasm","version":"0.0.0","main":"index.js"}' > tooling/sanctifier-wasm/pkg/package.json
-          echo 'module.exports = {};' > tooling/sanctifier-wasm/pkg/index.js
 
       - name: Install frontend dependencies
         run: cd frontend && npm install
@@ -324,12 +309,6 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-
-      - name: Build WASM stub
-        run: |
-          mkdir -p tooling/sanctifier-wasm/pkg
-          echo '{"name":"@sanctifier/wasm","version":"0.0.0","main":"index.js"}' > tooling/sanctifier-wasm/pkg/package.json
-          echo 'module.exports = {};' > tooling/sanctifier-wasm/pkg/index.js
 
       - name: Install frontend dependencies
         run: cd frontend && npm install
@@ -450,7 +429,7 @@ jobs:
         run: |
           cd tooling/sanctifier-wasm
           wasm-pack build --target web --out-dir pkg --out-name sanctifier_wasm
-          # Inject the npm package name expected by the frontend
+          # wasm-pack names the package after the crate
           node -e "
             const fs = require('fs');
             const pkg = JSON.parse(fs.readFileSync('pkg/package.json', 'utf8'));
