@@ -11,6 +11,21 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
+  actionlint:
+    name: Lint Workflows
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      # A workflow file GitHub cannot parse fails before any job starts.
+      - name: Run actionlint
+        uses: docker://rhysd/actionlint:1.7.12
+        env:
+          SHELLCHECK_OPTS: --severity=warning
+        with:
+          args: -color
+
   ci:
     name: Continuous Integration
     strategy:

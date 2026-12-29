@@ -187,5 +187,4 @@ jobs:
 
       - name: Report WASM size — ${{ matrix.contract }}
         run: |
-          find target/wasm32-unknown-unknown/release -name "*.wasm" -newer Cargo.toml \
-            | xargs -I{} sh -c 'echo "${{ matrix.contract }}: $(du -h {} | cut -f1)"'
+          find target/wasm32-unknown-unknown/release -name "*.wasm" -newer Cargo.toml -exec du -h {} +

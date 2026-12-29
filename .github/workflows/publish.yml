@@ -54,7 +54,7 @@ jobs:
       - name: Wait for sanctifier-core to reach crates.io
         run: |
           core_version=$(cargo metadata --format-version 1 --no-deps --manifest-path tooling/sanctifier-core/Cargo.toml | python -c "import json,sys; print(json.load(sys.stdin)['packages'][0]['version'])")
-          for attempt in {1..12}; do
+          for _ in {1..12}; do
             if cargo search sanctifier-core --limit 1 | grep "sanctifier-core = \"${core_version}\""; then
               exit 0
             fi
