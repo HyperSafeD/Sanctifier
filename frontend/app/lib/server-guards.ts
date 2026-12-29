@@ -45,3 +45,17 @@ export function authenticateApiKey(request: Request): string | null {
   });
   return match ? provided : null;
 }
+
+/**
+ * Client address for rate limiting. Any header can be forged by a direct
+ * caller, so only use one that the platform's own proxy overwrites: Vercel's,
+ * or the one named by TRUSTED_IP_HEADER. Otherwise every caller shares one limit.
+ */
+export function clientAddress(request: Request): string {
+  const header = process.env.VERCEL
+    ? "x-vercel-forwarded-for"
+    : process.env.TRUSTED_IP_HEADER?.trim();
+  const value = header ? request.headers.get(header) : null;
+  // In a list, the last entry is the one the nearest proxy added.
+  return value?.split(",").at(-1)?.trim() || "unknown";
+}

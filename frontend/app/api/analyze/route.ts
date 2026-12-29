@@ -5,7 +5,7 @@ import os from "os";
 import { mkdtemp, rm, writeFile } from "fs/promises";
 import { normalizeReport, transformReport } from "../../lib/transform";
 import { SANCTIFIER_BIN, RATE_LIMIT_REQUESTS_PER_MINUTE } from "../../lib/env";
-import { serverAnalysisDisabledResponse, serverAnalysisEnabled } from "../../lib/server-guards";
+import { clientAddress, serverAnalysisDisabledResponse, serverAnalysisEnabled } from "../../lib/server-guards";
 import { logger } from "../../../lib/logger";
 import { trackAnalysisJob, withMetrics } from "../../../lib/metrics";
 
@@ -16,19 +16,8 @@ const SUPPORTED_SOURCE_EXTENSIONS = new Set([".rs"]);
 const MAX_FILE_SIZE_BYTES = 250 * 1024;
 const EXECUTION_TIMEOUT_MS = 30000;
 
+// Per process: each server instance counts separately.
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
-
-function getClientIP(request: NextRequest): string {
-  const xForwardedFor = request.headers.get("x-forwarded-for");
-  if (xForwardedFor) {
-    return xForwardedFor.split(",")[0].trim();
-  }
-  const xRealIP = request.headers.get("x-real-ip");
-  if (xRealIP) {
-    return xRealIP;
-  }
-  return "unknown";
-}
 
 function checkRateLimit(ip: string): { allowed: boolean; retryAfter: number } {
   const now = Date.now();
@@ -190,7 +179,7 @@ async function handlePOST(request: NextRequest) {
 
   const requestId = request.headers.get("x-request-id") || `req-${Math.random().toString(36).substring(2, 11)}`;
   const startTime = Date.now();
-  const clientIP = getClientIP(request);
+  const clientIP = clientAddress(request);
   const rateLimitResult = checkRateLimit(clientIP);
 
   logger.info("Received contract analysis request", {

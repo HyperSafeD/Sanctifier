@@ -79,6 +79,25 @@ This document outlines the threat model for Sanctifier's core pipeline and provi
    - Role-based access control
    - IP allowlisting support
 
+### Web app routes
+
+The pages analyse contracts in the visitor's browser, so contract source is not sent to a server. The server routes below are optional and closed until the operator configures them.
+
+| Route | Threat | Control |
+|-------|--------|---------|
+| `POST /api/analyze` | Strangers starting native processes, oversized input | `503` unless `SANCTIFIER_BIN` is set. Takes source text only, up to 250 KB, with a 30-second limit and a rate limit per client. It has no authentication, so do not enable it on a public host without your own access control |
+| `GET /api/analyze`, `/api/analyze/stream` | Analysing any path on the server | Removed (`405` and `410`) |
+| `POST /api/v1/analyze` | Unauthenticated use | `503` unless both `SANCTIFIER_BIN` and `API_KEYS` are set, `401` without a valid key. Keys are compared in constant time and rate limited per key |
+| `/api/recent-findings` | Forged findings, or reading about unfixed contracts | `401` without a valid API key, for both reading and writing |
+| `GET /metrics` | Leaking operational data | `401` without `METRICS_TOKEN`; closed in production when it is unset |
+
+Known limits:
+
+- Rate limits are counted in memory. Each server instance counts separately and a restart resets the count.
+- Client addresses come from Vercel's `x-vercel-forwarded-for`, or from the header named by `TRUSTED_IP_HEADER`. With neither, all callers share one limit. `x-forwarded-for` is not trusted by default because callers can forge it.
+
+Pages are served with a Content-Security-Policy that allows only scripts carrying a per-request nonce.
+
 ## Data Flow Diagram
 
 ```
