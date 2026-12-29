@@ -64,6 +64,8 @@ jobs:
           $testDir = "C:\Program Files\test with spaces"
           New-Item -ItemType Directory -Force -Path $testDir
           Copy-Item -Path "." -Destination "$testDir\vscode-extension" -Recurse
+          # devcontainer-docs.test.ts reads ../docs/getting-started.md.
+          Copy-Item -Path "..\docs" -Destination "$testDir\docs" -Recurse
           Set-Location "$testDir\vscode-extension"
           npm test
         shell: pwsh
