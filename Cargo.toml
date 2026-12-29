@@ -25,6 +25,7 @@ members = [
     "contracts/deposit-withdraw",
     "contracts/sep41-compliance",
     "contracts/zk-verifier",
+    "services/api",
 
 ]
 resolver = "2"
@@ -49,6 +50,12 @@ debug-assertions = false
 panic = "abort"
 lto = true
 codegen-units = 1
+
+# The hosted API catches panics from analysis rules, so it must unwind.
+[profile.api]
+inherits = "release"
+panic = "unwind"
+opt-level = 3
 
 [profile.release-with-logs]
 inherits = "release"
