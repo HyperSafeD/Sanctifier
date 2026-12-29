@@ -1,0 +1,27 @@
+# Sends this repository's SBOM (from GitHub's dependency graph) to PG Atlas,
+# the SCF Public Goods dependency graph. OIDC only; no secrets. See #2250 and
+# https://github.com/SCF-Public-Goods-Maintenance/pg-atlas-sbom-action
+name: PG Atlas SBOM
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: sbom-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  sbom:
+    if: github.repository == 'HyperSafeD/Sanctifier'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # GitHub Dependency Graph API
+      id-token: write # OIDC authentication to PG Atlas
+    steps:
+      - uses: SCF-Public-Goods-Maintenance/pg-atlas-sbom-action@5ded5b8b3a99bc2ffbae41dd970b16b45a8bd525 # v1.1.1
