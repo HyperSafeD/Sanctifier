@@ -3,15 +3,6 @@ import { normalizeReport, transformReport } from "../app/lib/transform";
 import wasmFixture from "./fixtures/wasm-analysis-result.json";
 
 describe("WASM Package Integration", () => {
-  it("should import the actual @sanctifier/wasm build artifact", async () => {
-    const wasm = await import("@sanctifier/wasm");
-    expect(wasm).toBeDefined();
-    if (Object.keys(wasm).length === 0) {
-      // In CI with stub, verify the mock exists; in local with real build, check real exports
-      expect(wasm).not.toBeNull();
-    }
-  });
-
   it("should correctly handle findings structure from the WASM engine", () => {
     const report = normalizeReport(wasmFixture);
     const findings = transformReport(report);

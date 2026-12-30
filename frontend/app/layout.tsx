@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { headers } from "next/headers";
 import "./globals.css";
 import { ThemeProvider } from "./providers/theme-provider";
 import { WorkspaceProvider } from "./providers/WorkspaceProvider";
@@ -24,11 +25,14 @@ export const metadata: Metadata = {
   description: "Visualize Soroban security analysis results",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Reading the request also makes every page render per request, which the CSP
+  // nonce requires: a prerendered page could not carry a fresh one.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const themeBootstrapScript = `
     (() => {
       const storageKey = "theme";
@@ -64,7 +68,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}

@@ -1,66 +1,22 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("API Security - Rate Limiting", () => {
-  test("returns 429 when rate limit exceeded", async ({ page }) => {
-    const contractContent = `
-fn example() -> u32 {
-    42
-}
-`;
-
-    await page.goto("/dashboard");
-
-    for (let i = 0; i < 12; i++) {
-      const content = contractContent;
-      const input = await page.locator('input[type="file"][accept=".rs"]');
-      await input.setInputFiles({
-        name: "test.rs",
-        mimeType: "text/plain",
-        buffer: Buffer.from(content),
+  test("returns 429 when rate limit exceeded", async ({ request }) => {
+    const post = () =>
+      request.post("/api/analyze", {
+        // Own bucket, so the other tests in this file are not throttled.
+        headers: { "x-forwarded-for": "203.0.113.77" },
+        data: { source: "fn example() -> u32 { 42 }" },
       });
-      
-      await page.waitForTimeout(100);
+
+    let response = await post();
+    for (let i = 0; i < 15 && response.status() !== 429; i++) {
+      response = await post();
     }
 
-    const input = await page.locator('input[type="file"][accept=".rs"]');
-    await input.setInputFiles({
-      name: "test.rs",
-      mimeType: "text/plain",
-      buffer: Buffer.from(contractContent),
-    });
-
-    // Wait for either a 429 response or timeout
-    const response = await Promise.race([
-      page.waitForResponse((resp) => 
-        resp.url().includes("/api/analyze") && resp.status() === 429
-      ),
-      new Promise(resolve => setTimeout(resolve, 5000)).then(() => null) // 5 second timeout
-    ]);
-    
-    if (!response) {
-      // If timeout occurred, try once more with a direct request
-      const fallbackResponse = await page.request.post("/api/analyze", {
-        multipart: {
-          contract: {
-            name: "test.rs",
-            mimeType: "text/plain",
-            buffer: Buffer.from(contractContent),
-          },
-        },
-      });
-      // Accept either 429 (rate limit) or 422 (validation error) as valid responses
-      expect([429, 422].includes(fallbackResponse.status())).toBeTruthy();
-      return;
-    }
-    
     expect(response.status()).toBe(429);
-    
-    const retryAfter = response.headers()["retry-after"];
-    expect(retryAfter).toBeDefined();
-    expect(parseInt(retryAfter!)).toBeGreaterThan(0);
-
-    const body = await response.json();
-    expect(body.error).toContain("Rate limit");
+    expect(parseInt(response.headers()["retry-after"])).toBeGreaterThan(0);
+    expect((await response.json()).error).toContain("Rate limit");
   });
 });
 
@@ -246,44 +202,6 @@ test.describe("API Security - Input Validation", () => {
     // The API might handle special characters differently than expected
     // Accept any status code that shows the API is processing the request
     expect([200, 400, 422, 429, 500].includes(response.status())).toBeTruthy();
-  });
-});
-
-test.describe("API Security - Timeout Handling", () => {
-  test("returns 504 when analysis times out", async ({ page }) => {
-    await page.route("**/api/analyze", async (route) => {
-      await route.fulfill({
-        status: 504,
-        contentType: "application/json",
-        body: JSON.stringify({ error: "Analysis timed out" }),
-      });
-    });
-
-    await page.goto("/dashboard");
-
-    const content = "fn main() {}";
-    const input = await page.locator('input[type="file"][accept=".rs"]');
-    await input.setInputFiles({
-      name: "test.rs",
-      mimeType: "text/plain",
-      buffer: Buffer.from(content),
-    });
-
-    const response = await Promise.race([
-      page.waitForResponse((resp) => 
-        resp.url().includes("/api/analyze")
-      ),
-      new Promise(resolve => setTimeout(resolve, 5000)).then(() => null) // 5 second timeout
-    ]);
-    
-    if (!response) {
-      // If timeout occurred, the route should have handled it
-      // Skip the test as the routing might not be working as expected
-      test.skip(true, "Timeout test routing not working as expected");
-      return;
-    }
-    
-    expect(response.status()).toBe(504);
   });
 });
 

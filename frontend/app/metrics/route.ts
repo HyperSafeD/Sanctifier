@@ -6,7 +6,8 @@ export const dynamic = "force-dynamic";
 
 function isAuthorized(request: Request): boolean {
   const token = process.env.METRICS_TOKEN?.trim();
-  if (!token) return true;
+  // Without a token the endpoint is only open during local development.
+  if (!token) return process.env.NODE_ENV !== "production";
 
   const provided = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() ?? "";
   const a = Buffer.from(provided);
@@ -17,8 +18,9 @@ function isAuthorized(request: Request): boolean {
 /**
  * GET /metrics
  *
- * Prometheus scrape endpoint (text exposition format 0.0.4). When
- * METRICS_TOKEN is set, scrapers must send `Authorization: Bearer <token>`.
+ * Prometheus scrape endpoint (text exposition format 0.0.4). Scrapers must send
+ * `Authorization: Bearer <METRICS_TOKEN>`; in production an unset token means
+ * nobody can read it.
  */
 export async function GET(request: Request) {
   if (!isAuthorized(request)) {

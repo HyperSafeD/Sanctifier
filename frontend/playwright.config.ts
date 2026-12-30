@@ -15,6 +15,11 @@ export default defineConfig({
     stdout: "ignore",
     stderr: "pipe",
     timeout: 120000,
+    // Turns on /api/analyze so api-security.spec.ts can exercise its validation.
+    env: {
+      SANCTIFIER_BIN: process.env.SANCTIFIER_BIN || "sanctifier",
+      TRUSTED_IP_HEADER: "x-forwarded-for",
+    },
   },
   projects: [
     {

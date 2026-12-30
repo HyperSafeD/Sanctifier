@@ -42,11 +42,14 @@
 //!   format strings over trusted internal data; user-supplied source bytes
 //!   are never interpolated into a shell command or eval'd by the engine.
 
-use sanctifier_core::{finding_codes, Analyzer, SanctifyConfig};
+use sanctifier_core::{finding_codes, Analyzer, RuleRegistry, SanctifyConfig};
 
 use crate::constants::{CACHE_NAMESPACE, SCHEMA_VERSION};
 use crate::converters;
-use crate::types::{AnalysisResult, Finding, ProgressEvent, ProgressiveAnalysisResult, Summary};
+use crate::types::{
+    AnalysisResult, Finding, ProgressEvent, ProgressiveAnalysisResult, ScanFinding, ScanReport,
+    Summary,
+};
 
 // ── Progress phase table ───────────────────────────────────────────────────────
 
@@ -161,6 +164,42 @@ fn build_progress_events(total_findings: usize) -> Vec<ProgressEvent> {
 }
 
 // ── Public API (called from lib.rs) ───────────────────────────────────────────
+
+/// Run the default rule registry, exactly as `sanctifier analyze` does.
+///
+/// Order is the registry's order (not sorted), so the output can be compared
+/// one-to-one with the CLI's `rule_violations`.
+pub fn run_scan(source: &str) -> ScanReport {
+    let parse_error = syn::parse_file(source).err().map(|e| e.to_string());
+    let findings = if parse_error.is_some() {
+        Vec::new()
+    } else {
+        RuleRegistry::with_default_rules()
+            .run_all(source)
+            .into_iter()
+            .map(|v| {
+                let code = finding_codes::code_for_rule_name(&v.rule_name);
+                let entry = code.and_then(finding_codes::lookup_finding_code);
+                ScanFinding {
+                    severity: format!("{:?}", v.severity),
+                    rule_name: v.rule_name,
+                    message: v.message,
+                    location: v.location,
+                    suggestion: v.suggestion,
+                    code,
+                    category: entry.as_ref().map(|e| e.category),
+                    title: entry.as_ref().map(|e| e.title),
+                }
+            })
+            .collect()
+    };
+    ScanReport {
+        schema_version: SCHEMA_VERSION,
+        sanctifier_version: env!("CARGO_PKG_VERSION"),
+        findings,
+        parse_error,
+    }
+}
 
 /// Run all analysis passes with `SanctifyConfig::default()`.
 pub fn run_analysis_default(source: &str) -> AnalysisResult {
@@ -314,5 +353,27 @@ mod tests {
             100,
             "final progress event must be 100%"
         );
+    }
+
+    #[test]
+    fn run_scan_matches_the_rule_registry() {
+        let source = include_str!("../../../contracts/fixtures/auth_gap_contract.rs");
+        let expected = RuleRegistry::with_default_rules().run_all(source);
+        let report = run_scan(source);
+        assert!(report.parse_error.is_none());
+        assert!(!expected.is_empty(), "fixture must produce findings");
+        assert_eq!(report.findings.len(), expected.len());
+        for (got, want) in report.findings.iter().zip(&expected) {
+            assert_eq!(got.rule_name, want.rule_name);
+            assert_eq!(got.message, want.message);
+            assert_eq!(got.location, want.location);
+        }
+    }
+
+    #[test]
+    fn run_scan_reports_unparseable_source() {
+        let report = run_scan("fn broken( {");
+        assert!(report.parse_error.is_some());
+        assert!(report.findings.is_empty());
     }
 }

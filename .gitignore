@@ -15,3 +15,6 @@ monitor/
 
 # Soroban test-framework Env state snapshots (written on every test run)
 test_snapshots/
+
+# wasm-pack output
+tooling/sanctifier-wasm/pkg/

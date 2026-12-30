@@ -118,6 +118,9 @@ jobs:
           cargo test -p sanctifier-core --all-features
           cargo test -p sanctifier-cli
 
+      - name: Compare the browser engine with the CLI
+        run: node scripts/check-wasm-parity.mjs target/debug/sanctifier
+
       - name: Run deploy script fail-fast tests
         run: bash scripts/test-deploy-failfast.sh
 
@@ -160,12 +163,6 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-
-      - name: Build WASM stub
-        run: |
-          mkdir -p tooling/sanctifier-wasm/pkg
-          echo '{"name":"@sanctifier/wasm","version":"0.0.0","main":"index.js"}' > tooling/sanctifier-wasm/pkg/package.json
-          echo 'module.exports = {};' > tooling/sanctifier-wasm/pkg/index.js
 
       - name: Install frontend dependencies
         run: cd frontend && npm install
@@ -227,6 +224,35 @@ jobs:
           cargo run --quiet --bin sanctifier -- analyze contracts/fixtures/finding-codes/s012_token_interface.rs --format json > /tmp/s012-report.json
           grep -q '"S012"' /tmp/s012-report.json
 
+  frontend-production:
+    name: Frontend Production Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: cd frontend && npm install
+
+      - name: Build
+        run: cd frontend && npm run build
+
+      # The dev server uses a looser Content-Security-Policy, so only this job
+      # notices when the policy visitors get stops the pages from working.
+      - name: Test the production build
+        env:
+          PLAYWRIGHT_CHANNEL: chrome
+        run: cd frontend && npm run test:e2e:production
+
   frontend-e2e:
     name: Frontend E2E Tests (Playwright)
     runs-on: ubuntu-latest
@@ -246,12 +272,6 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-
-      - name: Build WASM stub
-        run: |
-          mkdir -p tooling/sanctifier-wasm/pkg
-          echo '{"name":"@sanctifier/wasm","version":"0.0.0","main":"index.js"}' > tooling/sanctifier-wasm/pkg/package.json
-          echo 'module.exports = {};' > tooling/sanctifier-wasm/pkg/index.js
 
       - name: Install frontend dependencies
         run: cd frontend && npm install
@@ -289,12 +309,6 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-
-      - name: Build WASM stub
-        run: |
-          mkdir -p tooling/sanctifier-wasm/pkg
-          echo '{"name":"@sanctifier/wasm","version":"0.0.0","main":"index.js"}' > tooling/sanctifier-wasm/pkg/package.json
-          echo 'module.exports = {};' > tooling/sanctifier-wasm/pkg/index.js
 
       - name: Install frontend dependencies
         run: cd frontend && npm install
@@ -387,6 +401,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - name: Check the web app's engine build is up to date
+        run: scripts/build-browser-wasm.sh --check
+
       - name: Install stable Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -412,7 +429,7 @@ jobs:
         run: |
           cd tooling/sanctifier-wasm
           wasm-pack build --target web --out-dir pkg --out-name sanctifier_wasm
-          # Inject the npm package name expected by the frontend
+          # wasm-pack names the package after the crate
           node -e "
             const fs = require('fs');
             const pkg = JSON.parse(fs.readFileSync('pkg/package.json', 'utf8'));

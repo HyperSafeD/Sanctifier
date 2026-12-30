@@ -5,8 +5,9 @@ import os from "os";
 import { mkdtemp, rm, writeFile } from "fs/promises";
 import { normalizeReport, transformReport } from "../../lib/transform";
 import { SANCTIFIER_BIN, RATE_LIMIT_REQUESTS_PER_MINUTE } from "../../lib/env";
+import { clientAddress, serverAnalysisDisabledResponse, serverAnalysisEnabled } from "../../lib/server-guards";
 import { logger } from "../../../lib/logger";
-import { outcomeForExitCode, startAnalysisJob, trackAnalysisJob, withMetrics } from "../../../lib/metrics";
+import { trackAnalysisJob, withMetrics } from "../../../lib/metrics";
 
 export const runtime = "nodejs";
 
@@ -15,29 +16,8 @@ const SUPPORTED_SOURCE_EXTENSIONS = new Set([".rs"]);
 const MAX_FILE_SIZE_BYTES = 250 * 1024;
 const EXECUTION_TIMEOUT_MS = 30000;
 
-function getSettingsFromHeaders(request: NextRequest): {
-  binPath?: string;
-  customRulesPath?: string;
-} {
-  const binPath = request.headers.get("x-sanctifier-bin-path") || undefined;
-  const customRulesPath =
-    request.headers.get("x-sanctifier-custom-rules") || undefined;
-  return { binPath, customRulesPath };
-}
-
+// Per process: each server instance counts separately.
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
-
-function getClientIP(request: NextRequest): string {
-  const xForwardedFor = request.headers.get("x-forwarded-for");
-  if (xForwardedFor) {
-    return xForwardedFor.split(",")[0].trim();
-  }
-  const xRealIP = request.headers.get("x-real-ip");
-  if (xRealIP) {
-    return xRealIP;
-  }
-  return "unknown";
-}
 
 function checkRateLimit(ip: string): { allowed: boolean; retryAfter: number } {
   const now = Date.now();
@@ -194,77 +174,12 @@ function sanitizeFileName(name: string): string {
   return sanitized;
 }
 
-async function handleGET(request: NextRequest) {
-  const searchParams = request.nextUrl.searchParams;
-  const projectPath = searchParams.get("path") || ".";
-
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream({
-    start(controller) {
-      const cliProcess = spawn(
-        "cargo",
-        ["run", "--quiet", "--bin", "sanctifier", "--", "analyze", projectPath],
-        {
-          cwd: REPO_ROOT,
-          env: { ...process.env, FORCE_COLOR: "0" },
-        }
-      );
-      const finishJob = startAnalysisJob("/api/analyze");
-
-      const sendLog = (data: string) => {
-        const lines = data.split("\n");
-        for (const line of lines) {
-          if (line.trim()) {
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify(line)}\n\n`));
-          }
-        }
-      };
-
-      cliProcess.stdout.on("data", (data) => {
-        sendLog(data.toString());
-      });
-
-      cliProcess.stderr.on("data", (data) => {
-        sendLog(`[DEBUG] ${data.toString()}`);
-      });
-
-      cliProcess.on("close", (code) => {
-        finishJob(outcomeForExitCode(code));
-        controller.enqueue(
-          encoder.encode(
-            `data: ${JSON.stringify(
-              `--- Analysis complete with exit code ${code} ---`
-            )}\n\n`
-          )
-        );
-        controller.close();
-      });
-
-      cliProcess.on("error", (err) => {
-        finishJob("error");
-        controller.enqueue(
-          encoder.encode(
-            `data: ${JSON.stringify(`Error spawning process: ${err.message}`)}\n\n`
-          )
-        );
-        controller.close();
-      });
-    },
-  });
-
-  return new Response(stream, {
-    headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      Connection: "keep-alive",
-    },
-  });
-}
-
 async function handlePOST(request: NextRequest) {
+  if (!serverAnalysisEnabled()) return serverAnalysisDisabledResponse();
+
   const requestId = request.headers.get("x-request-id") || `req-${Math.random().toString(36).substring(2, 11)}`;
   const startTime = Date.now();
-  const clientIP = getClientIP(request);
+  const clientIP = clientAddress(request);
   const rateLimitResult = checkRateLimit(clientIP);
 
   logger.info("Received contract analysis request", {
@@ -293,7 +208,6 @@ async function handlePOST(request: NextRequest) {
     );
   }
 
-  const settingsFromHeaders = getSettingsFromHeaders(request);
   const tempDir = await mkdtemp(path.join(os.tmpdir(), "sanctifier-contract-"));
   try {
     const contentType = request.headers.get("content-type") ?? "";
@@ -423,5 +337,4 @@ async function handlePOST(request: NextRequest) {
   }
 }
 
-export const GET = withMetrics("/api/analyze", "GET", handleGET);
 export const POST = withMetrics("/api/analyze", "POST", handlePOST);

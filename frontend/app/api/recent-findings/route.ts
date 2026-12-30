@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { readFile } from "fs/promises";
 import { existsSync } from "fs";
 import path from "path";
+import { authenticateApiKey } from "../../lib/server-guards";
 import { withMetrics } from "../../../lib/metrics";
 
 export const runtime = "nodejs";
@@ -11,7 +12,17 @@ const RECENT_FINDINGS_FILE = path.resolve(process.cwd(), ".recent-findings.json"
 let cachedFindings: unknown[] | null = null;
 let cachedTimestamp: number | null = null;
 
+/** Findings describe someone's unfixed contract, so reading and writing both need an API key. */
+function unauthorized() {
+  return Response.json(
+    { status: "error", message: "Provide a configured API key via the x-api-key header." },
+    { status: 401 },
+  );
+}
+
 async function handleGET(request: NextRequest) {
+  if (!authenticateApiKey(request)) return unauthorized();
+
   const searchParams = request.nextUrl.searchParams;
   const limitParam = searchParams.get("limit");
   const limit = limitParam ? Math.min(Math.max(parseInt(limitParam, 10) || 10, 1), 100) : 10;
@@ -62,6 +73,8 @@ export function updateRecentFindings(findings: unknown[]) {
 }
 
 async function handlePOST(request: NextRequest) {
+  if (!authenticateApiKey(request)) return unauthorized();
+
   try {
     const body = await request.json();
     const findings = Array.isArray(body.findings) ? body.findings : [];

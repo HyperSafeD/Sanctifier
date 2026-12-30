@@ -86,6 +86,20 @@ export interface VulnMatch {
   description?: string;
 }
 
+/** One entry of the engine's `findings` / `rule_violations` (CLI JSON and browser engine). */
+export interface RuleViolation {
+  rule_name: string;
+  /** Engine severity: Critical | Error | High | Warning | Info. */
+  severity: string;
+  message: string;
+  location: string;
+  file?: string;
+  suggestion?: string | null;
+  code?: string;
+  category?: string;
+  title?: string;
+}
+
 export interface CallGraphReportEdge {
   caller: string;
   callee: string;
@@ -108,6 +122,7 @@ export interface AnalysisReport {
   upgrade_reports?: UpgradeFinding[];
   smt_violations?: SmtIssue[];
   vuln_matches?: VulnMatch[];
+  rule_violations?: RuleViolation[];
   call_graph?: CallGraphReportEdge[];
 }
 

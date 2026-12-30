@@ -14,11 +14,14 @@ The validated variables and their startup status are printed to the console on f
 
 | Variable | Required | Default | Purpose |
 |---|---|---|---|
-| `SANCTIFIER_BIN` | No | `sanctifier` | Path to the sanctifier binary |
+| `SANCTIFIER_BIN` | No | — | Path to the sanctifier binary. Turns on the server-side `/api/analyze` and `/api/v1/analyze`; the pages analyze in the browser and do not need it |
+| `API_KEYS` | No | — | Comma-separated keys for `/api/v1/analyze` and `/api/recent-findings`; both reject everyone when unset |
+| `TRUSTED_IP_HEADER` | No | — | Header in which your own proxy puts the client address, for rate limiting. Not needed on Vercel; elsewhere all callers share one limit when unset |
+| `METRICS_TOKEN` | No | — | Bearer token for `/metrics`, which is closed in production when unset |
 | `AI_EXPLAIN_PROVIDER` | Yes (for AI) | — | `anthropic` or `openai` |
 | `ANTHROPIC_API_KEY` | Conditional | — | Required when provider is `anthropic` |
 | `OPENAI_API_KEY` | Conditional | — | Required when provider is `openai` |
-| `RATE_LIMIT_REQUESTS_PER_MINUTE` | No | `10` | Per-IP rate limit on `/api/analyze` |
+| `RATE_LIMIT_REQUESTS_PER_MINUTE` | No | `10` | Per-IP rate limit on `/api/analyze`, counted separately by each server instance |
 
 To run without an AI provider, set `STUB_AI=1` — the explain endpoint will return canned responses.
 

@@ -6,7 +6,7 @@ import { AnalysisTerminal } from "../components/AnalysisTerminal";
 import { FindingsList } from "../components/FindingsList";
 import { Play, RotateCcw, Save, Share2, Sparkles, Terminal, Copy, Check, Trash2, X } from "lucide-react";
 import type { Finding } from "../types";
-import { getSettingsHeaders } from "../lib/settings";
+import { analyzeToFindings } from "../lib/browser-analyzer";
 
 const DEFAULT_CODE = `use soroban_sdk::{contract, contractimpl, Env, Symbol};
 
@@ -222,32 +222,12 @@ function PlaygroundPageInner() {
     setIsRunning(true);
     setLogs([]);
     setFindings([]);
-    addLog("Initializing Soroban environment...");
-    addLog("Compiling contract to WebAssembly...");
+    addLog("Running the analysis engine in your browser...");
 
     try {
-      const response = await fetch("/api/analyze", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...getSettingsHeaders(),
-        },
-        body: JSON.stringify({ source: code }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        const errorMessage =
-          errorData.error || `Analysis failed with status ${response.status}`;
-        addLog(`❌ Error: ${errorMessage}`);
-        setIsRunning(false);
-        return;
-      }
-
-      const findings: Finding[] = await response.json();
+      const findings = await analyzeToFindings(code);
       setFindings(findings);
 
-      addLog("✅ Build SUCCESS: contract.wasm generated");
       addLog(`📊 Analysis complete: ${findings.length} findings detected`);
 
       if (findings.length === 0) {
@@ -266,7 +246,6 @@ function PlaygroundPageInner() {
       const errorMessage =
         error instanceof Error ? error.message : "Unknown error occurred";
       addLog(`❌ Error: ${errorMessage}`);
-      addLog("💡 Make sure the backend server is running");
     } finally {
       setIsRunning(false);
     }
@@ -559,22 +538,6 @@ function PlaygroundPageInner() {
           {shareToast.message}
         </div>
       )}
-
-      <style jsx global>{`
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 8px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: rgba(161, 161, 170, 0.2);
-          border-radius: 10px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: rgba(161, 161, 170, 0.3);
-        }
-      `}</style>
     </div>
   );
 }

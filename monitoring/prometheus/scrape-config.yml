@@ -10,7 +10,8 @@ scrape_configs:
     scrape_timeout: 10s
     metrics_path: /metrics
     scheme: https
-    # Required when the API is started with METRICS_TOKEN set.
+    # Must match the METRICS_TOKEN the API was started with. Production
+    # deployments without one reject every scrape.
     authorization:
       type: Bearer
       credentials_file: /etc/prometheus/secrets/sanctifier-metrics-token

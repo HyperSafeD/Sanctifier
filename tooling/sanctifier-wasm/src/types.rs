@@ -99,3 +99,38 @@ pub struct CacheMetadata {
     /// Deterministic cache-bust key derived from package + schema versions.
     pub cache_key: String,
 }
+
+/// One rule violation, as reported by `sanctifier analyze --format json`.
+///
+/// `rule_name`, `severity`, `message`, `location` and `suggestion` carry the
+/// same values as the CLI; the remaining fields come from the finding-code
+/// catalogue so browser consumers need no lookup table of their own.
+#[derive(Serialize)]
+pub struct ScanFinding {
+    pub rule_name: String,
+    /// `Critical` | `Error` | `High` | `Warning` | `Info`.
+    pub severity: String,
+    pub message: String,
+    /// `function:line` or similar, relative to the scanned source.
+    pub location: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub suggestion: Option<String>,
+    /// Canonical finding code, when the rule has a published one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub category: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<&'static str>,
+}
+
+/// Result of [`scan`](crate::scan).
+#[derive(Serialize)]
+pub struct ScanReport {
+    pub schema_version: &'static str,
+    pub sanctifier_version: &'static str,
+    pub findings: Vec<ScanFinding>,
+    /// Set when the source is not valid Rust; `findings` is then empty.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parse_error: Option<String>,
+}

@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:e2e:production": "playwright test -c playwright.production.config.ts",
     "test:e2e:schema": "playwright test tests/e2e/dashboard.spec.ts",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
@@ -25,7 +26,6 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@sanctifier/wasm": "file:../tooling/sanctifier-wasm/pkg",
     "jspdf": "^4.2.0",
     "lucide-react": "^1.96.0",
     "next": "^16.5.3",

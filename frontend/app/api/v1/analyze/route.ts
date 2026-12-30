@@ -8,9 +8,14 @@ import { findingsToSarif } from "../../../lib/sarif";
 import { updateRecentFindings } from "../../recent-findings/route";
 import {
   SANCTIFIER_BIN,
-  API_KEYS,
   API_RATE_LIMIT_PER_MINUTE,
 } from "../../../lib/env";
+import {
+  apiKeysConfigured,
+  authenticateApiKey,
+  serverAnalysisDisabledResponse,
+  serverAnalysisEnabled,
+} from "../../../lib/server-guards";
 import { trackAnalysisJob, withMetrics } from "../../../../lib/metrics";
 
 export const runtime = "nodejs";
@@ -29,16 +34,6 @@ setInterval(() => {
     }
   }
 }, 60000);
-
-function validateApiKey(request: NextRequest): string | null {
-  const authHeader = request.headers.get("x-api-key") || request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!authHeader) return null;
-  const key = authHeader.trim();
-  if (API_KEYS.length === 0) {
-    return key; // Accept any key if none configured
-  }
-  return API_KEYS.includes(key) ? key : null;
-}
 
 function checkRateLimit(apiKey: string): { allowed: boolean; retryAfter: number } {
   const now = Date.now();
@@ -131,8 +126,13 @@ function jsonResponse(data: unknown, status = 200, headers?: Record<string, stri
 }
 
 async function handlePOST(request: NextRequest) {
+  if (!serverAnalysisEnabled()) return serverAnalysisDisabledResponse();
+  if (!apiKeysConfigured()) {
+    return jsonResponse({ error: "The API is not enabled on this deployment: no API keys are configured." }, 503);
+  }
+
   // Validate API key
-  const apiKey = validateApiKey(request);
+  const apiKey = authenticateApiKey(request);
   if (!apiKey) {
     return jsonResponse(
       { error: "Unauthorized. Provide a valid API key via x-api-key header." },

@@ -16,6 +16,8 @@
 //!
 //! # Exported functions
 //!
+//! * [`scan`] — run the same rule registry as `sanctifier analyze` (used by the web app).
+//! * [`scan_native`] — [`scan`] for native Rust callers.
 //! * [`analyze`] — run all analysis passes with default config.
 //! * [`analyze_with_config`] — run with a JSON-serialised [`SanctifyConfig`].
 //! * [`analyze_with_progress`] — run analysis and emit deterministic progress events.
@@ -39,7 +41,7 @@ mod validation;
 // Re-export the public API types so consumers can import them directly.
 pub use types::{
     AnalysisResult, CacheMetadata, ErrorResponse, Finding, ProgressEvent,
-    ProgressiveAnalysisResult, Summary,
+    ProgressiveAnalysisResult, ScanFinding, ScanReport, Summary,
 };
 
 // ── Internal wiring ────────────────────────────────────────────────────────────
@@ -48,16 +50,47 @@ fn set_panic_hook() {
     console_error_panic_hook::set_once();
 }
 
-fn make_error(error_code: &str, message: String) -> JsValue {
-    let error = ErrorResponse {
+fn error_response(error_code: &str, message: String) -> ErrorResponse {
+    ErrorResponse {
         error_code: error_code.to_string(),
         message,
         schema_version: constants::SCHEMA_VERSION,
-    };
-    serde_wasm_bindgen::to_value(&error).unwrap_or(JsValue::NULL)
+    }
+}
+
+fn make_error(error_code: &str, message: String) -> JsValue {
+    serde_wasm_bindgen::to_value(&error_response(error_code, message)).unwrap_or(JsValue::NULL)
+}
+
+// ── Native API ────────────────────────────────────────────────────────────────
+
+/// [`scan`] for native Rust callers, such as the hosted API.
+///
+/// Source that is not valid Rust is `Ok` with [`ScanReport::parse_error`] set
+/// and no findings, so callers must check it before treating a report as clean.
+pub fn scan_native(source: &str) -> Result<ScanReport, ErrorResponse> {
+    validation::validate_source(source).map_err(|msg| error_response("INVALID_INPUT", msg))?;
+    validation::check_memory_budget(source.len())
+        .map_err(|msg| error_response("MEMORY_BUDGET_EXCEEDED", msg))?;
+    Ok(analysis::run_scan(source))
 }
 
 // ── Public WASM API ───────────────────────────────────────────────────────────
+
+/// Run the full rule registry over `source`, matching `sanctifier analyze`.
+///
+/// Returns a [`ScanReport`], or an [`ErrorResponse`] if the input is empty or
+/// over the size limits.
+#[wasm_bindgen]
+pub fn scan(source: &str) -> JsValue {
+    set_panic_hook();
+
+    match scan_native(source) {
+        Ok(report) => serde_wasm_bindgen::to_value(&report),
+        Err(error) => serde_wasm_bindgen::to_value(&error),
+    }
+    .unwrap_or(JsValue::NULL)
+}
 
 /// Analyse Soroban contract source code with default configuration.
 ///
@@ -191,6 +224,19 @@ mod tests {
     use crate::validation::{check_memory_budget, validate_source};
 
     // ── validate_source ───────────────────────────────────────────────────────
+
+    #[test]
+    fn scan_native_reports_findings_bad_input_and_parse_errors() {
+        let source = include_str!("../../../contracts/fixtures/auth_gap_contract.rs");
+        let report = crate::scan_native(source).ok().expect("valid source");
+        assert!(report.findings.iter().any(|f| f.code == Some("S001")));
+
+        let error = crate::scan_native("").err().expect("empty source");
+        assert_eq!(error.error_code, "INVALID_INPUT");
+
+        let report = crate::scan_native("fn broken( {").ok().expect("report");
+        assert!(report.parse_error.is_some() && report.findings.is_empty());
+    }
 
     #[test]
     fn validate_source_rejects_empty() {

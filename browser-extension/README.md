@@ -109,3 +109,5 @@ popup.html ──→ popup.js (reads cache + live fetch)
      │
      └── Click → chrome.tabs.create dashboard deep link
 ```
+
+`/api/recent-findings` now requires an `x-api-key` header matching the dashboard's `API_KEYS`. The extension does not send one yet, so it cannot load findings from a current dashboard.
