@@ -113,6 +113,10 @@ fn main() {
 fn run() -> anyhow::Result<()> {
     let cli = Cli::parse();
 
+    if cli.telemetry {
+        sanctifier_cli::telemetry::enable_for_this_run();
+    }
+
     if cli.no_color {
         commands::color::set_no_color(true);
     }

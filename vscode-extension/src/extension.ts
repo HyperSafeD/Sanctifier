@@ -11,7 +11,7 @@ import { validateSarifContent, validateSarifResultCount, isPathWithinWorkspace, 
 import { checkAndSuggestDevcontainer } from './devcontainer';
 import { SanctifierHoverProvider } from './hover';
 import { SanctifierCodeActionProvider } from './code-actions';
-import { recordScan, sendTelemetry, promptTelemetryOptIn } from './telemetry';
+import { recordScan, sendTelemetry, promptTelemetryOptIn, showTelemetryNotice } from './telemetry';
 
 const SOURCE = 'sanctifier';
 const EXTENSION_VERSION: string = (() => {
@@ -209,14 +209,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<Sancti
     updateStatusBar();
 
     const minSeverity = (cfg.get<string>('minSeverity') ?? 'warning') as Severity;
+    const scanStart = performance.now();
     const allFindings = analyzeSorobanSource(text);
+    const scanMs = performance.now() - scanStart;
     const findings = filterBySeverity(allFindings, minSeverity);
-
-    const byRule: Record<string, number> = {};
-    for (const f of findings) {
-      byRule[f.code] = (byRule[f.code] ?? 0) + 1;
-    }
-    recordScan(byRule);
+    recordScan(findings.map((f) => f.code), scanMs);
 
     findingsCache.set(doc.uri.toString(), findings);
     const diags = findings.map((f) => findingToDiagnostic(doc, f));
@@ -602,7 +599,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Sancti
   void checkAndSuggestDevcontainer();
 
   // ── Telemetry ────────────────────────────────────────────────────────────────
-  void promptTelemetryOptIn(context);
+  void promptTelemetryOptIn(context).then(() => showTelemetryNotice(context));
 
   updateStatusBar();
 
@@ -617,7 +614,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Sancti
   return api;
 }
 
-export function deactivate(): void {
+export function deactivate(): Promise<void> {
   invalidateWorkspaceCache();
-  void sendTelemetry();
+  // VS Code waits for this promise; without it the request is cut off.
+  return sendTelemetry();
 }

@@ -17,6 +17,11 @@ See [VERSIONING_POLICY.md](./VERSIONING_POLICY.md) for the detailed policy on wh
 
 ### Added
 
+- Opt-in telemetry works in the CLI, the GitHub Action (`telemetry` input) and the VS Code extension. It is off by
+  default, and `SANCTIFIER_TELEMETRY=0` always turns it off. When it is on and `SANCTIFIER_TELEMETRY_URL` is unset, events
+  now go to the project's collector. See [`docs/privacy/telemetry.md`](docs/privacy/telemetry.md) (#2252).
+- `sanctifier init --telemetry on|off` updates an existing `.sanctify.toml` instead of refusing to run.
+
 - Vulnerability database schema (`schemas/vulnerability-db.json`) accepts an optional `rule`
   field (finding code such as `Z001`) on entries; the bundled database already used it on its
   ZK entries, which previously failed `npm run lint:db`.

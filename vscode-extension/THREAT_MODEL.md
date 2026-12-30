@@ -15,7 +15,7 @@ This document covers the security threat model for the Sanctifier VS Code extens
 
 ## Trust Boundary
 
-The extension runs inside the VS Code extension host process with the permissions of the logged-in OS user. It does **not** communicate over the network. All file I/O is local.
+The extension runs inside the VS Code extension host process with the permissions of the logged-in OS user. Its only network call is opt-in telemetry (see [PRIVACY.md](PRIVACY.md)). All file I/O is local.
 
 ## Threat Analysis
 
@@ -69,7 +69,7 @@ The extension runs inside the VS Code extension host process with the permission
 
 ## Out of Scope
 
-- Network-level threats (extension has no network calls).
+- Network-level threats to the opt-in telemetry request, which is sent over HTTPS and whose response is ignored.
 - VS Code extension host sandbox escapes (OS / VS Code responsibility).
 - Supply-chain attacks on npm packages (mitigated by lock-file pinning and `npm ci` in CI).
 

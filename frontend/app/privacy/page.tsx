@@ -58,7 +58,9 @@ export default function PrivacyPage() {
             <ul>
               <li>Rule IDs that matched during scans</li>
               <li>Total analysis duration in milliseconds</li>
-              <li>Sanitized tool version information</li>
+              <li>Tool version, client (CLI, GitHub Action or VS Code) and operating system</li>
+              <li>Whether the scan ran in CI</li>
+              <li>A hash of the date and your IP address that changes every day; the IP address itself is not stored</li>
             </ul>
             <p className="mt-4">
               <strong>We do NOT collect:</strong> Source code, file paths, contract names, repository URLs, or any credentials.

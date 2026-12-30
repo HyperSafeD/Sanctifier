@@ -15,7 +15,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use tracing::{info, warn};
+use tracing::info;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, clap::ValueEnum)]
 pub enum SeverityLevel {
@@ -197,7 +197,6 @@ pub(crate) fn run_analysis(args: AnalyzeArgs) -> anyhow::Result<bool> {
     }
 
     let start = Instant::now();
-    let telemetry_enabled = false;
     let path = normalize_cli_path(args.path.clone());
     if !path.exists() {
         anyhow::bail!("path does not exist: {}", path.display());
@@ -310,21 +309,13 @@ pub(crate) fn run_analysis(args: AnalyzeArgs) -> anyhow::Result<bool> {
 
     let total = all_violations.len();
     let duration_ms = start.elapsed().as_millis() as u64;
-    if telemetry_enabled {
-        let rule_ids = all_violations
-            .iter()
-            .map(|(_, violation)| violation.rule_name.clone())
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect::<Vec<_>>();
-        let payload = AnalysisTelemetry {
-            tool_version: telemetry::sanitize_version(env!("CARGO_PKG_VERSION")),
-            duration_ms,
-            rule_ids,
-        };
-        if let Err(err) = telemetry::emit_analysis_telemetry(&payload) {
-            warn!(target: "sanctifier", error = %err, "Failed to submit opt-in telemetry");
-        }
+    if telemetry::is_enabled(config.telemetry) {
+        let matched = all_violations.iter().map(|(_, v)| v.rule_name.clone());
+        let structured_logs = args.format == "json" || args.format == "sarif";
+        telemetry::send(
+            &AnalysisTelemetry::new(duration_ms, matched),
+            structured_logs,
+        );
     }
 
     // Notify webhooks (non-fatal)
@@ -592,6 +583,7 @@ fn stream_ndjson(args: &AnalyzeArgs) -> anyhow::Result<bool> {
     // so a streaming consumer isn't harmed by that reordering).
     let write_error: std::sync::Mutex<Option<std::io::Error>> = std::sync::Mutex::new(None);
     let parse_errors: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
+    let matched_rules: std::sync::Mutex<BTreeSet<String>> = std::sync::Mutex::new(BTreeSet::new());
     rs_files.par_iter().for_each(|file_path| {
         let content = match fs::read_to_string(file_path) {
             Ok(c) => c,
@@ -615,6 +607,10 @@ fn stream_ndjson(args: &AnalyzeArgs) -> anyhow::Result<bool> {
             return;
         }
         let violations = registry.run_all(&content);
+        matched_rules
+            .lock()
+            .unwrap()
+            .extend(violations.iter().map(|v| v.rule_name.clone()));
 
         // Lock stdout once per file so all findings from this file are contiguous.
         for v in violations {
@@ -657,6 +653,11 @@ fn stream_ndjson(args: &AnalyzeArgs) -> anyhow::Result<bool> {
     )?;
     out.flush()?;
     drop(out);
+
+    if telemetry::is_enabled(config.telemetry) {
+        let matched = matched_rules.into_inner().unwrap();
+        telemetry::send(&AnalysisTelemetry::new(duration_ms, matched), false);
+    }
 
     if !parse_errors.is_empty() {
         let files: Vec<&str> = parse_errors.iter().map(|(f, _)| f.as_str()).collect();

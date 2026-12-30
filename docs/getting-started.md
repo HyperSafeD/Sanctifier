@@ -379,7 +379,7 @@ severity = "warning"
 ```
 
 Adjust `enabled_rules` to enable or disable specific checks, and add entries to `[[custom_rules]]` to enforce your own patterns.
-If you want to opt in to telemetry, run `sanctifier init --telemetry on` or set `telemetry = true` in `.sanctify.toml`. Telemetry only sends rule IDs, analysis duration, and the sanitized tool version. To point it at your own collector, set `SANCTIFIER_TELEMETRY_URL`.
+If you want to opt in to telemetry, run `sanctifier init --telemetry on` or set `telemetry = true` in `.sanctify.toml`. Telemetry is off by default; [what it sends and how to turn it off](privacy/telemetry.md).
 
 ---
 

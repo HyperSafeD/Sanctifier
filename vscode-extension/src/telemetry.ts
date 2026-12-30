@@ -1,13 +1,19 @@
 import * as vscode from 'vscode';
 
-interface TelemetryPayload {
-  scan_count: number;
-  finding_count_by_rule: Record<string, number>;
-  extension_version: string;
-  vscode_version: string;
+/** One event per VS Code session. Documented in PRIVACY.md; keep the two in step. */
+export interface TelemetryPayload {
+  client: 'vscode';
+  tool_version: string;
+  os: 'linux' | 'macos' | 'windows' | 'other';
+  ci: false;
+  duration_ms: number;
+  rule_ids: string[];
 }
 
-const TELEMETRY_ENDPOINT = 'https://telemetry.hypersafed.com/api/v1/ingest';
+const TELEMETRY_ENDPOINT = 'https://api-production-ae375335.up.railway.app/v1/telemetry';
+const TIMEOUT_MS = 2000;
+const NOTICE_KEY = 'sanctifier.telemetry.noticeShown';
+const PROMPT_KEY = 'sanctifier.telemetry.firstRunPrompted';
 
 const EXTENSION_VERSION: string = (() => {
   try {
@@ -19,61 +25,92 @@ const EXTENSION_VERSION: string = (() => {
 })();
 
 let scanCount = 0;
-const findingCountByRule: Record<string, number> = {};
+let scanTimeMs = 0;
+const matchedRules = new Set<string>();
 
-export function recordScan(findingsByRule: Record<string, number>): void {
+export function recordScan(ruleCodes: Iterable<string>, durationMs: number): void {
   scanCount++;
-  for (const [rule, count] of Object.entries(findingsByRule)) {
-    findingCountByRule[rule] = (findingCountByRule[rule] ?? 0) + count;
+  scanTimeMs += durationMs;
+  for (const code of ruleCodes) {
+    matchedRules.add(code);
+  }
+}
+
+function osName(platform: NodeJS.Platform): TelemetryPayload['os'] {
+  switch (platform) {
+    case 'linux':
+      return 'linux';
+    case 'darwin':
+      return 'macos';
+    case 'win32':
+      return 'windows';
+    default:
+      return 'other';
   }
 }
 
 export function buildPayload(): TelemetryPayload {
   return {
-    scan_count: scanCount,
-    finding_count_by_rule: { ...findingCountByRule },
-    extension_version: EXTENSION_VERSION,
-    vscode_version: vscode.version,
+    client: 'vscode',
+    tool_version: EXTENSION_VERSION,
+    os: osName(process.platform),
+    ci: false,
+    duration_ms: Math.round(scanTimeMs),
+    rule_ids: [...matchedRules].sort(),
   };
 }
 
+/** Off unless the user opted in, and never on when VS Code's own telemetry is off. */
+export function isTelemetryEnabled(): boolean {
+  return (
+    vscode.env.isTelemetryEnabled &&
+    process.env.SANCTIFIER_TELEMETRY !== '0' &&
+    vscode.workspace.getConfiguration('sanctifier').get<boolean>('telemetry.enabled') === true
+  );
+}
+
+/** Send this session's event. Never throws. */
 export async function sendTelemetry(): Promise<void> {
-  const cfg = vscode.workspace.getConfiguration('sanctifier');
-  if (!cfg.get<boolean>('telemetry.enabled')) {
+  if (scanCount === 0 || !isTelemetryEnabled()) {
     return;
   }
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000);
-    await fetch(TELEMETRY_ENDPOINT, {
+    await fetch(process.env.SANCTIFIER_TELEMETRY_URL || TELEMETRY_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(buildPayload()),
-      signal: controller.signal,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    clearTimeout(timeout);
   } catch {
-    /* silently drop telemetry errors */
+    /* telemetry must never disturb the editor */
   }
 }
 
 export function resetTelemetry(): void {
   scanCount = 0;
-  for (const key of Object.keys(findingCountByRule)) {
-    delete findingCountByRule[key];
+  scanTimeMs = 0;
+  matchedRules.clear();
+}
+
+/** Tell the user once that telemetry is on, what it sends and how to stop it. */
+export async function showTelemetryNotice(context: vscode.ExtensionContext): Promise<void> {
+  if (!isTelemetryEnabled() || context.globalState.get<boolean>(NOTICE_KEY)) {
+    return;
   }
+  await context.globalState.update(NOTICE_KEY, true);
+  void vscode.window.showInformationMessage(
+    'Sanctifier telemetry is on. When VS Code closes it sends the extension version, OS, total scan time and matched rule codes. Turn it off with the "sanctifier.telemetry.enabled" setting.',
+  );
 }
 
 export async function promptTelemetryOptIn(context: vscode.ExtensionContext): Promise<void> {
-  const key = 'sanctifier.telemetry.firstRunPrompted';
-  if (context.globalState.get<boolean>(key)) {
+  if (!vscode.env.isTelemetryEnabled || context.globalState.get<boolean>(PROMPT_KEY)) {
     return;
   }
-  await context.globalState.update(key, true);
+  await context.globalState.update(PROMPT_KEY, true);
 
   const cfg = vscode.workspace.getConfiguration('sanctifier');
-  const alreadySet = cfg.inspect<boolean>('telemetry.enabled');
-  if (alreadySet?.globalValue !== undefined) {
+  if (cfg.inspect<boolean>('telemetry.enabled')?.globalValue !== undefined) {
     return;
   }
 

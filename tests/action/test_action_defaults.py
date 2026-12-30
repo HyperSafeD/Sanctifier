@@ -375,5 +375,18 @@ class InvalidFixtureDrivenTests(unittest.TestCase):
                     )
 
 
+class TelemetryInputTests(unittest.TestCase):
+    def test_telemetry_is_off_by_default_and_reported_as_action(self) -> None:
+        action = _load_yaml(ROOT / "action.yml")
+        self.assertEqual(action["inputs"]["telemetry"]["default"], "false")
+
+        steps = [s for s in action["runs"]["steps"] if s["name"].startswith("Analyze project")]
+        self.assertEqual(len(steps), 2)
+        for step in steps:
+            self.assertEqual(step["env"]["SANCTIFIER_TELEMETRY_CLIENT"], "action")
+            self.assertIn("inputs.telemetry == 'true'", step["env"]["SANCTIFIER_TELEMETRY"])
+            self.assertTrue(step["env"]["SANCTIFIER_TELEMETRY"].rstrip(" }").endswith("|| '0'"))
+
+
 if __name__ == "__main__":
     unittest.main()
