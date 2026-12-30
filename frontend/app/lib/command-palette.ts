@@ -24,6 +24,7 @@ export const PAGE_ITEMS: PaletteItem[] = [
   { id: "page:issues", label: "Issues", category: "Page", href: "/issues", description: "Track GitHub issues for the repo" },
   { id: "page:playground", label: "Playground", category: "Page", href: "/playground" },
   { id: "page:terminal", label: "Terminal", category: "Page", href: "/terminal" },
+  { id: "page:stats", label: "Usage", category: "Page", href: "/stats", description: "Opt-in usage numbers" },
   { id: "page:terms", label: "Terms of Service", category: "Page", href: "/terms" },
   { id: "page:privacy", label: "Privacy Policy", category: "Page", href: "/privacy" },
 ];

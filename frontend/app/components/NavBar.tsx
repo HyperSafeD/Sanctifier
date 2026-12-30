@@ -18,6 +18,7 @@ export function NavBar() {
     { name: "Audit", href: "/audit" },
     { name: "Issues", href: "/issues" },
     { name: "Terminal", href: "/terminal" },
+    { name: "Usage", href: "/stats" },
   ];
 
   const footerLinks = [
