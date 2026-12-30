@@ -186,3 +186,152 @@ body {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(161, 161, 170, 0.3);
 }
+
+/* ───────────────────────── Motion system (home page) ─────────────────────────
+   Everything below is decoration. Under prefers-reduced-motion it is switched
+   off at the end of this block and elements render in their final state. */
+
+/* Entrance: lift + fade, used with inline animation-delay for staggering */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); filter: blur(6px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+.rise, .word-rise {
+  opacity: 0;
+  animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+.word-rise { animation-duration: 0.7s; }
+
+/* Scroll reveal (Reveal.tsx flips data-shown) */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal[data-shown="true"] { opacity: 1; transform: none; }
+
+/* Animated gradient text / panels */
+@keyframes gradient-pan {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.gradient-pan {
+  background-size: 220% 220%;
+  animation: gradient-pan 8s ease-in-out infinite;
+}
+
+/* Aurora blobs */
+@keyframes drift-a { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(8%,6%) scale(1.15); } }
+@keyframes drift-b { 0%,100% { transform: translate(0,0) scale(1.1); } 50% { transform: translate(-10%,-4%) scale(0.95); } }
+@keyframes drift-c { 0%,100% { transform: translate(0,0) scale(0.9); } 50% { transform: translate(5%,-8%) scale(1.1); } }
+.aurora {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(110px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.aurora-a { top: -12%; left: -8%; width: 46%; height: 46%; background: rgb(16 185 129 / 0.35); animation: drift-a 22s ease-in-out infinite; }
+.aurora-b { top: 18%; right: -12%; width: 42%; height: 48%; background: rgb(14 165 233 / 0.30); animation: drift-b 26s ease-in-out infinite; }
+.aurora-c { bottom: -10%; left: 30%; width: 40%; height: 40%; background: rgb(217 70 239 / 0.22); animation: drift-c 30s ease-in-out infinite; }
+:root:not(.dark) .aurora { opacity: 0.35; }
+
+/* Grid, faint everywhere, bright under the cursor */
+.grid-bg {
+  background-image:
+    linear-gradient(to right, rgb(128 128 128 / 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(128 128 128 / 0.08) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 60%, transparent 100%);
+}
+.grid-spot {
+  background-image:
+    linear-gradient(to right, rgb(16 185 129 / 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(16 185 129 / 0.35) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), #000, transparent 70%);
+}
+
+/* Cursor glow inside cards (Spotlight.tsx sets --mx/--my) */
+.card-spot::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), var(--spot, rgb(16 185 129 / 0.18)), transparent 65%);
+}
+.group:hover .card-spot::before { opacity: 1; }
+
+/* 3D tilt (Spotlight tilt prop) */
+.tilt {
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform-style: preserve-3d;
+}
+
+/* Hero scanner */
+@keyframes scan-sweep {
+  from { transform: translateY(-40px); }
+  to   { transform: translateY(330px); }
+}
+.scanline {
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 44px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, rgb(16 185 129 / 0.22) 60%, rgb(52 211 153 / 0.9) 96%, transparent);
+  box-shadow: 0 6px 22px -4px rgb(16 185 129 / 0.6);
+  animation: scan-sweep 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  z-index: 1;
+}
+@keyframes chip-in {
+  0%   { opacity: 0; transform: translateX(-14px) scale(0.96); }
+  60%  { opacity: 1; transform: translateX(2px) scale(1.01); }
+  100% { opacity: 1; transform: none; }
+}
+.chip-in { animation: chip-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes glow-breathe { 0%,100% { opacity: 0.55; } 50% { opacity: 0.95; } }
+.hero-glow { animation: glow-breathe 5s ease-in-out infinite; }
+
+/* Marquee */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee { mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); }
+.marquee-track { animation: marquee 38s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+/* CTA shimmer */
+@keyframes shimmer { from { transform: translateX(-120%) skewX(-20deg); } to { transform: translateX(220%) skewX(-20deg); } }
+.cta .shimmer {
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+  animation: shimmer 3.2s ease-in-out infinite;
+  z-index: 0;
+}
+:root.dark .cta .shimmer { background: linear-gradient(90deg, transparent, rgb(16 185 129 / 0.35), transparent); }
+
+/* How-it-works: line draws, steps pop, once revealed */
+@keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.draw-line {
+  background: linear-gradient(90deg, rgb(16 185 129 / 0), rgb(16 185 129 / 0.7), rgb(14 165 233 / 0.7), rgb(14 165 233 / 0));
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.reveal[data-shown="true"] .draw-line { animation: draw 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s forwards; }
+@keyframes pop { 0% { opacity: 0; transform: translateY(12px) scale(0.9); } 100% { opacity: 1; transform: none; } }
+.step-pop { opacity: 0; }
+.reveal[data-shown="true"] .step-pop { animation: pop 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .word-rise, .step-pop, .reveal { opacity: 1 !important; transform: none !important; filter: none !important; animation: none !important; transition: none !important; }
+  .gradient-pan, .aurora, .hero-glow, .marquee-track, .cta .shimmer, .scanline, .chip-in { animation: none !important; }
+  .draw-line { transform: none !important; animation: none !important; }
+  .tilt { transform: none !important; }
+  .marquee-track { flex-wrap: wrap; justify-content: center; width: auto; }
+}
