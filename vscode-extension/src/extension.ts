@@ -70,7 +70,7 @@ function validateSanctifierPath(exePath: string): void {
  * Activation strategy (performance considerations):
  *
  * The extension activates when VS Code detects a Cargo.toml file in the workspace
- * (see package.json activationEvents: "workspaceContains:**/Cargo.toml"), not on
+ * (see the workspaceContains entry in package.json activationEvents), not on
  * every Rust file open. This prevents the extension from slowing down editor
  * startup for users working in non-Cargo/non-Soroban Rust projects.
  *

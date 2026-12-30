@@ -14,6 +14,7 @@ on:
     paths:
       - "vscode-extension/**"
       - ".devcontainer/**"
+      - ".github/workflows/vscode-extension-ci.yml"
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -63,6 +64,8 @@ jobs:
           $testDir = "C:\Program Files\test with spaces"
           New-Item -ItemType Directory -Force -Path $testDir
           Copy-Item -Path "." -Destination "$testDir\vscode-extension" -Recurse
+          # devcontainer-docs.test.ts reads ../docs/getting-started.md.
+          Copy-Item -Path "..\docs" -Destination "$testDir\docs" -Recurse
           Set-Location "$testDir\vscode-extension"
           npm test
         shell: pwsh
@@ -72,3 +75,12 @@ jobs:
 
       - name: Package extension
         run: npx @vscode/vsce package --no-dependencies
+
+      - name: Upload package
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v6
+        with:
+          name: sanctifier-vscode
+          path: vscode-extension/*.vsix
+          if-no-files-found: error
+          retention-days: 7
