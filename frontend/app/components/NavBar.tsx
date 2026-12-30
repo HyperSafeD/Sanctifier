@@ -41,12 +41,12 @@ export function NavBar() {
               Sanctifier
             </Link>
             <NetworkBadge />
-            <div className="hidden md:ml-10 md:flex md:space-x-8">
+            <div className="hidden lg:ml-6 lg:flex lg:gap-4 xl:ml-10 xl:gap-7">
               {navLinks.map((link) => (
                 <Link
                   key={link.name}
                   href={link.href}
-                  className={`inline-flex items-center px-1 pt-1 text-sm font-medium border-b-2 transition-colors ${
+                  className={`inline-flex items-center whitespace-nowrap px-1 pt-1 text-sm font-medium border-b-2 transition-colors ${
                     isActive(link.href)
                       ? "border-zinc-900 dark:border-zinc-100 theme-high-contrast:border-yellow-300 text-zinc-900 dark:text-zinc-100 theme-high-contrast:text-yellow-300"
                       : "border-transparent text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 theme-high-contrast:text-white"
@@ -57,13 +57,12 @@ export function NavBar() {
               ))}
             </div>
           </div>
-          <div className="hidden md:flex items-center">
+          <div className="hidden lg:flex items-center pl-4">
             <ThemeToggle />
           </div>
 
           {/* Mobile menu button */}
-          <div className="flex items-center md:hidden gap-2">
-            <ThemeToggle />
+          <div className="flex items-center lg:hidden">
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               className="inline-flex items-center justify-center p-2 rounded-md text-zinc-400 hover:text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-zinc-500"
@@ -111,7 +110,7 @@ export function NavBar() {
 
       {/* Mobile menu */}
       {isMenuOpen && (
-        <div id="mobile-menu" className="md:hidden bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 theme-high-contrast:bg-black theme-high-contrast:border-white">
+        <div id="mobile-menu" className="lg:hidden bg-white dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 theme-high-contrast:bg-black theme-high-contrast:border-white">
           <div className="pt-2 pb-3 space-y-1 px-4">
             {navLinks.map((link) => (
               <Link
@@ -127,6 +126,12 @@ export function NavBar() {
                 {link.name}
               </Link>
             ))}
+            <div className="border-t border-zinc-200 dark:border-zinc-700 theme-high-contrast:border-white pt-3 mt-3 pl-3 pr-4">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 theme-high-contrast:text-white">
+                Theme
+              </p>
+              <ThemeToggle showLabels />
+            </div>
             <div className="border-t border-zinc-200 dark:border-zinc-700 pt-3 mt-3">
               {footerLinks.map((link) => (
                 <Link

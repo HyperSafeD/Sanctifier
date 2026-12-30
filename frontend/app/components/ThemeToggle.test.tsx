@@ -44,4 +44,21 @@ describe("ThemeToggle", () => {
     await user.click(screen.getByRole("button", { name: "Dark" }));
     expect(mockSetTheme).toHaveBeenCalledWith("dark");
   });
+
+  it("is icon-only by default but keeps full names and tooltips", () => {
+    currentTheme = "light";
+    render(<ThemeToggle />);
+
+    const hc = screen.getByRole("button", { name: "High Contrast" });
+    expect(hc).toHaveAttribute("title", "High Contrast");
+    expect(screen.queryByText("High Contrast")).not.toBeInTheDocument();
+  });
+
+  it("shows visible labels when asked", () => {
+    currentTheme = "system";
+    render(<ThemeToggle showLabels />);
+
+    expect(screen.getByText("High Contrast")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "System" })).toHaveAttribute("aria-pressed", "true");
+  });
 });
