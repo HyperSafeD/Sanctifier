@@ -347,7 +347,7 @@ After completing this guide:
 - [ ] Submitted WinGet PR to microsoft/winget-pkgs
 - [ ] Created PR to main repo with updated manifests
 - [ ] Ran `scripts/test-packages.sh` successfully
-- [ ] Updated `QA_PACKAGE_VERIFICATION_REPORT.md` with results
+- [ ] Updated `docs/archive/QA_PACKAGE_VERIFICATION_REPORT.md` with results
 - [ ] Commented on #1166 with verification results
 
 ---

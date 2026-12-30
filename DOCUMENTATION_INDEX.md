@@ -36,11 +36,6 @@
    - Common commands
    - Success criteria
 
-### For Decision Makers
-
-- **[COMPLETION_REPORT.md](COMPLETION_REPORT.md)** - What was delivered
-- **[IMPLEMENTATION_SUMMARY.md](IMPLEMENTATION_SUMMARY.md)** - What's included
-
 ### Contributor & Community Policies
 
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** - Contribution workflow and PR process
@@ -321,8 +316,7 @@
 
 ### "I want to understand the system"
 
-→ **[ARCHITECTURE.md](ARCHITECTURE.md)** (15 min)  
-→ **[IMPLEMENTATION_SUMMARY.md](IMPLEMENTATION_SUMMARY.md)** (10 min)
+→ **[ARCHITECTURE.md](ARCHITECTURE.md)** (15 min)
 
 ### "I need to set up CI/CD"
 
@@ -339,11 +333,6 @@
 
 → **[SOROBAN_DEPLOYMENT.md](SOROBAN_DEPLOYMENT.md#troubleshooting)** - Troubleshooting  
 → Check logs: `tail -f .deployment.log`
-
-### "I'm planning deployment"
-
-→ **[COMPLETION_REPORT.md](COMPLETION_REPORT.md)**  
-→ Check feature list and statistics
 
 ### "I need production guidelines"
 
@@ -368,8 +357,6 @@
 | Document                                               | Time   | Topics           |
 | ------------------------------------------------------ | ------ | ---------------- |
 | [ARCHITECTURE.md](ARCHITECTURE.md)                     | 15 min | System design    |
-| [IMPLEMENTATION_SUMMARY.md](IMPLEMENTATION_SUMMARY.md) | 10 min | What's included  |
-| [COMPLETION_REPORT.md](COMPLETION_REPORT.md)           | 5 min  | Deliverables     |
 | Contract README                                        | 20 min | Contract details |
 | [docs/rule-authoring-guide.md](docs/rule-authoring-guide.md) | 15 min | Rule authoring |
 
@@ -529,22 +516,8 @@ See: [QUICK_START.md - Verification](QUICK_START.md#-check-results-1-min)
 - [Benchmark Methodology](specs/BENCHMARK_METHODOLOGY.md)
 - [Supply-Chain Provenance Verification](docs/provenance-verification.md)
 - [Architecture Decisions](docs/adr/)
-
----
-
-## 📊 Documentation Statistics
-
-| Document                  | Pages  | Read Time   | Focus              |
-| ------------------------- | ------ | ----------- | ------------------ |
-| QUICK_START.md            | 4      | 5 min       | Getting started    |
-| GETTING_STARTED.md        | 8      | 10 min      | Planning           |
-| SOROBAN_DEPLOYMENT.md     | 12     | 30 min      | Complete reference |
-| docs/ci-cd-setup.md       | 10     | 20 min      | GitHub Actions     |
-| ARCHITECTURE.md           | 10     | 15 min      | System design      |
-| IMPLEMENTATION_SUMMARY.md | 8      | 10 min      | Deliverables       |
-| COMPLETION_REPORT.md      | 6      | 5 min       | Summary            |
-| Contract README           | 11     | 20 min      | Technical          |
-| **Total**                 | **69** | **115 min** | **Complete**       |
+- [Release Process](docs/release-process.md)
+- [Archived implementation reports](docs/archive/)
 
 ---
 
@@ -554,34 +527,6 @@ See: [QUICK_START.md - Verification](QUICK_START.md#-check-results-1-min)
 2. **Then:** Set up environment and deploy
 3. **Next:** Review [SOROBAN_DEPLOYMENT.md](SOROBAN_DEPLOYMENT.md)
 4. **Finally:** Set up [GitHub Actions](docs/ci-cd-setup.md)
-
----
-
-## ✅ What You Get
-
-✅ **Complete Automation**
-
-- CLI tool
-- Bash script
-- GitHub Actions workflow
-
-✅ **Comprehensive Documentation**
-
-- 7 guides
-- Code examples
-- Troubleshooting
-
-✅ **Production Ready**
-
-- Error handling
-- Security hardened
-- Fully tested
-
-✅ **Easy to Use**
-
-- 5-minute setup
-- Single command deployment
-- Automatic validation
 
 ---
 

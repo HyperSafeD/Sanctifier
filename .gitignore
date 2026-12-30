@@ -11,7 +11,10 @@
 monitor/
 .deployment-manifest.json
 .deployment-manifest.json.tmp
-.deployment.log
+
+# Logs and Python bytecode
+*.log
+__pycache__/
 
 # Soroban test-framework Env state snapshots (written on every test run)
 test_snapshots/

@@ -227,7 +227,7 @@ cargo test --lib commands::lsp::tests
 ---
 
 ## Related Documentation
-- [LSP Server Guide](docs/lsp-server.md)
-- [Getting Started](docs/getting-started.md)
-- [VSCode Extension](vscode-extension/)
-- [CLI Guide](tooling/sanctifier-cli/README.md)
+- [LSP Server Guide](../../docs/lsp-server.md)
+- [Getting Started](../../docs/getting-started.md)
+- [VSCode Extension](../../vscode-extension/)
+- [CLI Guide](../../tooling/sanctifier-cli/README.md)

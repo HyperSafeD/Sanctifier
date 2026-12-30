@@ -76,7 +76,7 @@ runs it or record the requirement here.
 | `analyze-network-divergence.sh` | Summarises `test-results/test-results-{testnet,futurenet,mainnet-fork}.json` and exits 1 if any network failed. | `jq` | Not called by any workflow |
 | `test-lsp-server.sh`, `test-lsp-integration.sh` | Smoke tests for the language server. The integration script expects `./target/debug/sanctifier`. | `cargo`, a built `sanctifier`, `timeout` (GNU coreutils; not on stock macOS) | Manual |
 | `test-packages.sh <version>` | Post-release QA of four packaging channels (Homebrew, npm, Scoop, winget) for a released version. | `gh`, `npm`, `sha256sum`/`shasum`, and the channel tools | Manual; see `docs/POST_RELEASE_PACKAGE_UPDATE.md` |
-| `generate-license-report.ps1` | Combines the `cargo-deny` and npm license-checker output into `LICENSE_COMPLIANCE_REPORT.md`. | PowerShell | Not called by any workflow |
+| `generate-license-report.ps1` | Combines the `cargo-deny` and npm license-checker output into `docs/archive/LICENSE_COMPLIANCE_REPORT.md`. | PowerShell | Not called by any workflow |
 
 The tool lists come from reading each script; a script may also call ordinary POSIX
 utilities such as `sed`, `awk` and `grep`.

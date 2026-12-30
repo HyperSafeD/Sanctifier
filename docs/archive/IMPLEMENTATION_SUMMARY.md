@@ -3,7 +3,7 @@
 ## ✅ Completed Components
 
 ### 1. Runtime Guard Wrapper Contract ✨
-**Location:** [contracts/runtime-guard-wrapper/](contracts/runtime-guard-wrapper/)
+**Location:** [contracts/runtime-guard-wrapper/](../../contracts/runtime-guard-wrapper/)
 
 A complete Soroban smart contract that wraps target contracts with runtime validation:
 
@@ -26,7 +26,7 @@ get_stats(env) -> (u32, u32, u32)       // Get validation statistics
 ```
 
 ### 2. CLI Deploy Command ⚙️
-**Location:** [tooling/sanctifier-cli/src/commands/deploy.rs](tooling/sanctifier-cli/src/commands/deploy.rs)
+**Location:** [tooling/sanctifier-cli/src/commands/deploy.rs](../../tooling/sanctifier-cli/src/commands/deploy.rs)
 
 Integrated into Sanctifier CLI for one-command deployments:
 
@@ -50,7 +50,7 @@ sanctifier deploy <PATH> \
 ```
 
 ### 3. Bash Deployment Script 🚀
-**Location:** [scripts/deploy-soroban-testnet.sh](scripts/deploy-soroban-testnet.sh)
+**Location:** [scripts/deploy-soroban-testnet.sh](../../scripts/deploy-soroban-testnet.sh)
 
 Production-ready automation script with comprehensive features:
 
@@ -89,7 +89,7 @@ Production-ready automation script with comprehensive features:
 ```
 
 ### 4. GitHub Actions Workflow 🔄
-**Location:** [.github/workflows/soroban-deploy.yml](.github/workflows/soroban-deploy.yml)
+**Location:** [.github/workflows/soroban-deploy.yml](../../.github/workflows/soroban-deploy.yml)
 
 Complete CI/CD pipeline for automated deployment:
 
@@ -124,7 +124,7 @@ Complete CI/CD pipeline for automated deployment:
 - ✅ Retained for 30 days
 
 ### 5. Validation Test Harness 🧪
-**Location:** [contracts/runtime-guard-wrapper/tests/integration_tests.rs](contracts/runtime-guard-wrapper/tests/integration_tests.rs)
+**Location:** [contracts/runtime-guard-wrapper/tests/integration_tests.rs](../../contracts/runtime-guard-wrapper/tests/integration_tests.rs)
 
 Comprehensive test suite covering:
 - ✅ Wrapper initialization
@@ -362,8 +362,8 @@ gh secret set SOROBAN_SECRET_KEY --body "SBXXXXXXX..."
 
 - [Soroban Documentation](https://soroban.stellar.org/docs)
 - [GitHub Actions Guide](https://docs.github.com/en/actions)
-- [Sanctifier Core Concepts](docs/getting-started.md)
-- [Deployment Automation](SOROBAN_DEPLOYMENT.md)
+- [Sanctifier Core Concepts](../../docs/getting-started.md)
+- [Deployment Automation](../../SOROBAN_DEPLOYMENT.md)
 
 ---
 
