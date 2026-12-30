@@ -1,6 +1,6 @@
 //! Canonical finding codes emitted by Sanctifier analysis passes.
 //!
-//! Each constant (`S000` – `S016`) maps to a single diagnostic category.
+//! Each constant (`S…`, `Z…`, `PQ…`) maps to a single diagnostic category.
 //! Call `all_finding_codes()` to retrieve the full catalogue at runtime.
 
 use serde::{Deserialize, Serialize};
@@ -120,6 +120,14 @@ pub const ZK_UNPROTECTED_VK_ROTATION: &str = "Z010";
 /// Missing Merkle tree inclusion proof.
 pub const ZK_MISSING_MERKLE_INCLUSION: &str = "Z014";
 
+// ── Post-quantum (ML-DSA, Protocol 30) rules, docs/rules/pq.md (#2258) ───────
+pub const PQ_CLASSICAL_ONLY_AUTHORITY: &str = "PQ001";
+pub const PQ_ML_DSA_REPLAY: &str = "PQ002";
+pub const PQ_KEY_ROTATION: &str = "PQ003";
+pub const PQ_SIGNATURE_DOWNGRADE: &str = "PQ004";
+pub const PQ_BN254_ONLY_GUARD: &str = "PQ005";
+pub const PQ_ML_DSA_SIZE_MISMATCH: &str = "PQ006";
+
 /// A single finding-code entry with machine-readable code, category, and
 /// human-readable description.
 #[derive(Debug, Clone, Serialize)]
@@ -190,6 +198,12 @@ pub fn code_for_rule_name(rule_name: &str) -> Option<&'static str> {
         "arkworks_circuit_missing_range_check" | "z007_under_constrained_inputs" => {
             Some(ZK_MISSING_MERKLE_INCLUSION)
         }
+        "pq_classical_only_authority" => Some(PQ_CLASSICAL_ONLY_AUTHORITY),
+        "pq_ml_dsa_replay" => Some(PQ_ML_DSA_REPLAY),
+        "pq_key_rotation" => Some(PQ_KEY_ROTATION),
+        "pq_signature_downgrade" => Some(PQ_SIGNATURE_DOWNGRADE),
+        "pq_bn254_only_guard" => Some(PQ_BN254_ONLY_GUARD),
+        "pq_ml_dsa_size_mismatch" => Some(PQ_ML_DSA_SIZE_MISMATCH),
         _ => None,
     }
 }
@@ -520,6 +534,60 @@ pub fn all_finding_codes() -> Vec<FindingCode> {
             severity: FindingSeverity::Critical,
             remediation: "Authenticate a privileged admin with require_auth (or require_auth_for_args) before writing the verifying key to storage, mirroring the S010 upgrade-admin guard",
             doc_url: "https://github.com/HyperSafeD/Sanctifier/blob/main/docs/rules/Z010.md",
+        },
+        FindingCode {
+            code: PQ_CLASSICAL_ONLY_AUTHORITY,
+            category: "post_quantum",
+            description: "An admin, upgrade, recovery or __check_auth path is authorised only by Ed25519/ECDSA signatures, which are not post-quantum secure",
+            title: "Classical-Only Authority",
+            severity: FindingSeverity::Info,
+            remediation: "Add an ML-DSA key verified with env.crypto().ml_dsa_65_verify (Protocol 30), alongside the classical check or as the recovery authority",
+            doc_url: "https://github.com/HyperSafeD/Sanctifier/blob/main/docs/rules/pq.md",
+        },
+        FindingCode {
+            code: PQ_ML_DSA_REPLAY,
+            category: "post_quantum",
+            description: "ML-DSA verification uses an empty context over a message bound to no contract address, network id, nonce or expiry, so the signature replays across contracts, networks and time",
+            title: "Replayable ML-DSA Signature",
+            severity: FindingSeverity::High,
+            remediation: "Pass a non-empty, contract-specific context and include env.current_contract_address(), the network id and a nonce or expiry in the signed message",
+            doc_url: "https://github.com/HyperSafeD/Sanctifier/blob/main/docs/rules/pq.md",
+        },
+        FindingCode {
+            code: PQ_KEY_ROTATION,
+            category: "post_quantum",
+            description: "An ML-DSA public key is written to storage without require_auth or a signature from the current key, or is rotated with immediate effect",
+            title: "Unprotected or Immediate ML-DSA Key Rotation",
+            severity: FindingSeverity::High,
+            remediation: "Require admin authorisation or a signature by the current ML-DSA key, and stage new keys behind an activation delay",
+            doc_url: "https://github.com/HyperSafeD/Sanctifier/blob/main/docs/rules/pq.md",
+        },
+        FindingCode {
+            code: PQ_SIGNATURE_DOWNGRADE,
+            category: "post_quantum",
+            description: "One branch requires an ML-DSA signature while another branch accepts a classical signature for the same action",
+            title: "Post-Quantum Signature Downgrade",
+            severity: FindingSeverity::High,
+            remediation: "Require the ML-DSA signature on every path (hybrid), or gate any classical-only path behind an expiring migration flag",
+            doc_url: "https://github.com/HyperSafeD/Sanctifier/blob/main/docs/rules/pq.md",
+        },
+        FindingCode {
+            code: PQ_BN254_ONLY_GUARD,
+            category: "post_quantum",
+            description: "A value transfer is authorised only by a BN254 pairing proof, whose soundness is not post-quantum secure",
+            title: "Value Guarded Only by a BN254 Proof",
+            severity: FindingSeverity::Info,
+            remediation: "Document the assumption and add withdrawal limits, an ML-DSA-signed pause or recovery path, or a migration plan",
+            doc_url: "https://github.com/HyperSafeD/Sanctifier/blob/main/docs/rules/pq.md",
+        },
+        FindingCode {
+            code: PQ_ML_DSA_SIZE_MISMATCH,
+            category: "post_quantum",
+            description: "A key or signature length belongs to a different ML-DSA parameter set than the one the contract verifies, so those keys or signatures never verify",
+            title: "ML-DSA Parameter-Set Size Mismatch",
+            severity: FindingSeverity::Medium,
+            remediation: "Use one parameter set throughout: verify call, stored key type and every length check or constant",
+            doc_url: "https://github.com/HyperSafeD/Sanctifier/blob/main/docs/rules/pq.md",
         },
     ]
 }
