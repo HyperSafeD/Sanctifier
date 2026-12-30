@@ -81,3 +81,21 @@ test("/stats renders usage numbers without client-side API calls", async ({ page
   await expect(page.getByRole("heading", { name: "Projects using Sanctifier" })).toBeVisible();
   expect(seen).toEqual({ errors: [], apiCalls: [] });
 });
+test("home page runs the real engine in the hero", async ({ page }) => {
+  const seen = watch(page);
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("mainnet does.");
+  const findings = page.getByRole("list", { name: "Findings" });
+  await expect(findings.getByText("S001")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/Real engine, ran in your browser in \d+ ms/)).toBeVisible({ timeout: 20_000 });
+  expect(seen).toEqual({ errors: [], apiCalls: [] });
+});
+
+test("home page shows its final state with reduced motion", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(page.getByText("Scan your contract before your users do.")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Findings" }).getByText("S001")).toBeVisible({ timeout: 20_000 });
+  await context.close();
+});
