@@ -10,9 +10,12 @@ on:
     types: [published]
   workflow_dispatch:
 
+# Queue, never cancel: PG Atlas locks a repository while it processes a
+# submission, so a run cancelled mid-upload makes the next one fail with
+# 409 "Concurrent SBOM submission". One submission per repository at a time.
 concurrency:
-  group: sbom-${{ github.ref }}
-  cancel-in-progress: true
+  group: sbom-${{ github.repository }}
+  cancel-in-progress: false
 
 permissions: {}
 
