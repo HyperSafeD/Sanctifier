@@ -7,10 +7,14 @@ use sqlx::{PgPool, Row};
 /// computed from what remains.
 pub const RETENTION_DAYS: i32 = 90;
 
+/// Development and test builds (`0.0.0…`, `…-dev`, smoke tests) are not usage:
+/// every public telemetry aggregate excludes them. Hosted analyze calls carry
+/// no version and are counted as they are.
 pub async fn public_stats(db: &PgPool) -> Result<Value, sqlx::Error> {
     let daily = sqlx::query(
         "SELECT day::text AS day, client, count(*)::bigint AS runs, count(DISTINCT caller_day_hash)::bigint AS callers
          FROM telemetry_events WHERE day > CURRENT_DATE - $1::int
+           AND tool_version NOT LIKE '0.0.0%' AND tool_version !~* '(dev|test|smoke)'
          GROUP BY day, client ORDER BY day, client",
     )
     .bind(RETENTION_DAYS)
@@ -29,7 +33,8 @@ pub async fn public_stats(db: &PgPool) -> Result<Value, sqlx::Error> {
 
     let top_rules = sqlx::query(
         "SELECT rule, count(*)::bigint AS n FROM telemetry_events, unnest(rule_ids) AS rule
-         WHERE day > CURRENT_DATE - 30 GROUP BY rule ORDER BY n DESC LIMIT 10",
+         WHERE day > CURRENT_DATE - 30 AND tool_version NOT LIKE '0.0.0%' AND tool_version !~* '(dev|test|smoke)'
+         GROUP BY rule ORDER BY n DESC LIMIT 10",
     )
     .fetch_all(db)
     .await?
@@ -39,7 +44,8 @@ pub async fn public_stats(db: &PgPool) -> Result<Value, sqlx::Error> {
 
     let versions = sqlx::query(
         "SELECT tool_version, count(*)::bigint AS n FROM telemetry_events
-         WHERE day > CURRENT_DATE - 30 GROUP BY tool_version ORDER BY n DESC LIMIT 10",
+         WHERE day > CURRENT_DATE - 30 AND tool_version NOT LIKE '0.0.0%' AND tool_version !~* '(dev|test|smoke)'
+         GROUP BY tool_version ORDER BY n DESC LIMIT 10",
     )
     .fetch_all(db)
     .await?
@@ -58,7 +64,7 @@ pub async fn public_stats(db: &PgPool) -> Result<Value, sqlx::Error> {
     .collect::<Vec<_>>();
 
     Ok(json!({
-        "note": "Opt-in telemetry only; real usage is higher. distinct_callers is per UTC day (hashes rotate daily).",
+        "note": "Opt-in telemetry only; real usage is higher. Development and test builds are excluded. distinct_callers is per UTC day (hashes rotate daily).",
         "retention_days": RETENTION_DAYS,
         "daily": daily,
         "top_rules_30d": top_rules,

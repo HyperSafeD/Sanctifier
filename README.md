@@ -185,6 +185,7 @@ npm run dev
 - **`/dashboard`** — load a JSON report, drill in by severity, see a live call-graph
 - **`/playground`** — try canned vulnerable contracts (auth-gap, overflow, unsafe-PRNG, …)
 - **`/terminal`** — watch the engine analyse a sample contract
+- **[`/stats`](https://sanctifier.vercel.app/stats)** — public, opt-in usage numbers from the hosted collector (`services/api`); real usage is higher
 
 ---
 

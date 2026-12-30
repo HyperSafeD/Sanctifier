@@ -72,3 +72,12 @@ test("server routes are closed on an unconfigured deployment", async ({ request 
   ).toBe(401);
   expect((await request.get("/metrics")).status()).toBe(401);
 });
+
+test("/stats renders usage numbers without client-side API calls", async ({ page }) => {
+  const seen = watch(page);
+  await page.goto("/stats", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "Usage", level: 1 })).toBeVisible();
+  await expect(page.getByText(/real usage is higher/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Projects using Sanctifier" })).toBeVisible();
+  expect(seen).toEqual({ errors: [], apiCalls: [] });
+});
