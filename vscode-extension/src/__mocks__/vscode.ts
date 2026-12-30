@@ -22,6 +22,11 @@ export const workspace = {
   onDidChangeConfiguration: jest.fn(() => ({ dispose: jest.fn() })),
 };
 
+export const env = {
+  isTelemetryEnabled: true,
+  openExternal: jest.fn(),
+};
+
 export const languages = {
   createDiagnosticCollection: jest.fn(() => ({
     set: jest.fn(),

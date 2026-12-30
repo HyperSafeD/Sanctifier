@@ -68,6 +68,7 @@ CLI. Its inputs (use these exact names):
 | `upload-sarif` | `"true"` | Upload SARIF to Code Scanning when `format: sarif`. |
 | `sarif-output` | `sanctifier-results.sarif` | Path for the generated SARIF file. |
 | `use-docker` | `"false"` | Run via the `ghcr.io/hypersafed/sanctifier` image. |
+| `telemetry` | `"false"` | Send anonymous usage data. See [what is sent](privacy/telemetry.md). |
 | `debug` | `"false"` | Verbose action logging. |
 
 Output: `findings-count`. When `upload-sarif: "true"`, the action uploads the

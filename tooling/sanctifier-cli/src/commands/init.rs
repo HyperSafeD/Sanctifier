@@ -102,6 +102,14 @@ impl OutputFormatter {
     }
 }
 
+fn set_telemetry(dir: &Path, enabled: bool) -> anyhow::Result<PathBuf> {
+    let config_path = dir.join(".sanctify.toml");
+    let mut document: toml_edit::DocumentMut = fs::read_to_string(&config_path)?.parse()?;
+    document["telemetry"] = toml_edit::value(enabled);
+    fs::write(&config_path, document.to_string())?;
+    Ok(config_path)
+}
+
 pub fn exec(args: InitArgs, path: Option<PathBuf>) -> anyhow::Result<()> {
     use std::env;
 
@@ -116,6 +124,22 @@ pub fn exec(args: InitArgs, path: Option<PathBuf>) -> anyhow::Result<()> {
     // Ensure directory exists
     if !target_dir.exists() {
         fs::create_dir_all(&target_dir)?;
+    }
+
+    // Changing the telemetry choice keeps the rest of an existing config.
+    if let (Some(telemetry), true, false) = (
+        args.telemetry,
+        FileWriter::config_exists(&target_dir),
+        args.force,
+    ) {
+        let config_path = set_telemetry(&target_dir, telemetry.as_bool())?;
+        println!(
+            "{} Telemetry is now {} in {}",
+            c::green("✓"),
+            if telemetry.as_bool() { "on" } else { "off" },
+            config_path.display()
+        );
+        return Ok(());
     }
 
     // Check for existing config file
@@ -387,6 +411,34 @@ mod tests {
         assert!(result.is_err(), "exec should fail without --force");
         let content = fs::read_to_string(&config_path).unwrap();
         assert_eq!(content, "existing content", "File should not be modified");
+    }
+
+    #[test]
+    fn test_telemetry_choice_updates_existing_config_in_place() {
+        let temp_dir = TempDir::new().unwrap();
+        let config_path = temp_dir.path().join(".sanctify.toml");
+        fs::write(
+            &config_path,
+            "# keep me\nledger_limit = 123\n\n[[rules]]\nname = \"r\"\npattern = \"x\"\n",
+        )
+        .unwrap();
+
+        for (setting, expected) in [(TelemetrySetting::On, true), (TelemetrySetting::Off, false)] {
+            let args = InitArgs {
+                path: temp_dir.path().to_path_buf(),
+                force: false,
+                telemetry: Some(setting),
+            };
+            exec(args, None).unwrap();
+
+            let content = fs::read_to_string(&config_path).unwrap();
+            let config: SanctifyConfig = toml::from_str(&content).unwrap();
+            assert_eq!(config.telemetry, expected);
+            assert_eq!(config.ledger_limit, 123);
+            assert_eq!(config.rules.len(), 1);
+            assert!(content.starts_with("# keep me"));
+        }
+        assert!(!temp_dir.path().join("Cargo.toml").exists());
     }
 
     #[test]

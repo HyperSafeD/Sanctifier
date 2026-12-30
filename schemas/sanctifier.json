@@ -37,7 +37,7 @@
     },
     "telemetry": {
       "type": "boolean",
-      "description": "Opt-in anonymous telemetry for rule IDs, run duration, and sanitized tool version",
+      "description": "Opt-in anonymous usage telemetry (version, OS, CI, scan time, matched built-in rule IDs); see docs/privacy/telemetry.md",
       "default": false
     },
     "strict_mode": {

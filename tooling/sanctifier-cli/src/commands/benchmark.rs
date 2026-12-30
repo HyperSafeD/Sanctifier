@@ -5,6 +5,7 @@
 //! Markdown table with per-rule mean, p95 latency and a total.  Pass
 //! `--baseline` to compare against a previously saved JSON snapshot.
 
+use crate::telemetry::{self, AnalysisTelemetry};
 use clap::Args;
 use sanctifier_core::{Analyzer, SanctifyConfig};
 use serde::{Deserialize, Serialize};
@@ -157,16 +158,13 @@ pub fn exec(args: BenchmarkArgs) -> anyhow::Result<()> {
         eprintln!("Saved benchmark snapshot to {}", out_path.display());
     }
 
-    if args.telemetry {
+    if telemetry::is_enabled(args.telemetry) {
         let total_mean: f64 = timings.iter().map(|t| t.mean_ms).sum();
-        let payload = crate::telemetry::AnalysisTelemetry {
-            tool_version: crate::telemetry::sanitize_version(env!("CARGO_PKG_VERSION")),
-            duration_ms: total_mean.round() as u64,
-            rule_ids: timings.iter().map(|t| t.rule.clone()).collect(),
-        };
-        if let Err(e) = crate::telemetry::emit_analysis_telemetry(&payload) {
-            eprintln!("Warning: Failed to submit telemetry: {}", e);
-        }
+        let rules = timings.iter().map(|t| t.rule.clone());
+        telemetry::send(
+            &AnalysisTelemetry::new(total_mean.round() as u64, rules),
+            false,
+        );
     }
 
     if let Some(budget) = args.budget_ms {

@@ -77,8 +77,10 @@
         "sanctifier.telemetry.enabled": {
           "type": "boolean",
           "default": false,
-          "description": "Send anonymous usage telemetry (scan count, finding count by rule, extension version, VS Code version). No source code or file paths are ever sent.",
-          "markdownDescription": "When enabled, Sanctifier sends anonymous usage data to help prioritize improvements. **No source code, file paths, or personal data is ever collected.** See the [privacy policy](https://github.com/HyperSafeD/Sanctifier/blob/main/vscode-extension/PRIVACY.md) for details."
+          "scope": "application",
+          "tags": ["telemetry", "usesOnlineServices"],
+          "description": "Send anonymous usage telemetry (extension version, OS, total scan time, matched rule codes). No source code or file paths are ever sent.",
+          "markdownDescription": "Send anonymous usage data when VS Code closes: extension version, OS, total scan time and matched rule codes. **Source code and file paths are never sent.** Nothing is sent while VS Code's own `telemetry.telemetryLevel` is below `all`. See the [privacy policy](https://github.com/HyperSafeD/Sanctifier/blob/main/vscode-extension/PRIVACY.md) for details."
         }
       }
     },
