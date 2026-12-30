@@ -8,7 +8,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 describe('Release Process Documentation', () => {
-  const RELEASE_DOC_PATH = path.join(__dirname, '../docs-release-process.md');
+  const RELEASE_DOC_PATH = path.join(__dirname, '../docs/release-process.md');
   const CHANGELOG_PATH = path.join(__dirname, '../CHANGELOG.md');
 
   describe('Release Documentation Structure', () => {

@@ -183,6 +183,6 @@ See `.github/workflows/release.yml` for automation details.
 ## Support
 
 For release-related questions:
-- See [DOCUMENTATION_INDEX.md](./DOCUMENTATION_INDEX.md)
+- See [DOCUMENTATION_INDEX.md](../DOCUMENTATION_INDEX.md)
 - Review previous releases: [GitHub Releases](https://github.com/HyperSafeD/Sanctifier/releases)
 - Contact maintainers on security channel for security-related releases

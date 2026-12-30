@@ -1,6 +1,6 @@
 # scripts/generate-license-report.ps1
 
-$reportPath = "LICENSE_COMPLIANCE_REPORT.md"
+$reportPath = "docs/archive/LICENSE_COMPLIANCE_REPORT.md"
 $date = Get-Date -Format "yyyy-MM-dd"
 
 $lines = @()
