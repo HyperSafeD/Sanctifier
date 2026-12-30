@@ -469,10 +469,10 @@ Sanctifier/
 
 ## Documentation
 
-1. **[Soroban Deployment Guide](docs/soroban-deployment.md)** - Complete setup and usage guide
-2. **[Deployment Configuration Reference](docs/deployment-config.md)** - All options documented
-3. **[.env.example](.env.example)** - Environment template
-4. **[.gitignore](.gitignore)** - Files to exclude from version control
+1. **[Soroban Deployment Guide](soroban-deployment.md)** - Complete setup and usage guide
+2. **[Deployment Configuration Reference](deployment-config.md)** - All options documented
+3. **[.env.example](../.env.example)** - Environment template
+4. **[.gitignore](../.gitignore)** - Files to exclude from version control
 
 ---
 
@@ -496,7 +496,7 @@ soroban network info --network testnet
 soroban contract read --id C... --network testnet
 ```
 
-For more details, see [Soroban Deployment Guide](docs/soroban-deployment.md#troubleshooting).
+For more details, see [Soroban Deployment Guide](soroban-deployment.md#troubleshooting).
 
 ---
 

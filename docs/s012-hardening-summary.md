@@ -363,7 +363,7 @@ The implementation can now scale confidently in production environments.
 - **SEP-41 Specification:** https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0041.md
 - **Soroban Token Interface:** https://soroban.stellar.org/docs/reference/interfaces/token-interface
 - **Authorization Guide:** https://soroban.stellar.org/docs/learn/authorization
-- **MuxedAddress Docs:** https://developers.stellar.org/docs/encyclopedia/muxed-accounts
+- **MuxedAddress Docs:** https://github.com/stellar/stellar-protocol/blob/master/core/cap-0067.md
 
 ---
 

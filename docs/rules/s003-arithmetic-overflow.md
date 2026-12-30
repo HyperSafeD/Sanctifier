@@ -491,7 +491,7 @@ Typical overhead: <5ms per 1000 lines of contract code.
 
 For questions or issues:
 - Open an issue: https://github.com/HyperSafeD/Sanctifier/issues
-- Discussion: https://github.com/HyperSafeD/Sanctifier/discussions
+- Questions: https://github.com/HyperSafeD/Sanctifier/issues
 - Security issues: security@sanctifier.dev
 
 ---

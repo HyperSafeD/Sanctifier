@@ -55,7 +55,7 @@ async fn serve_async(args: ServeArgs) -> Result<()> {
         .context("Invalid bind address")?;
 
     println!("Sanctifier HTTP server starting on http://{}", addr);
-    println!("   POST /analyze (body: raw Rust source) — returns NDJSON findings");
+    println!("   POST /analyze (body: {{\"source\": \"...\"}}) — returns JSON findings");
     println!("   GET  /health");
 
     let state_filter = warp::any().map(move || state.clone());

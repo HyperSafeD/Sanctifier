@@ -422,7 +422,7 @@ soroban contract read --id "$CONTRACT_ID" --network testnet
 - [Soroban Documentation](https://soroban.stellar.org/docs)
 - [Contract Interface](./src/lib.rs)
 - [Integration Tests](./tests/integration_tests.rs)
-- [Deployment Guide](../docs/soroban-deployment.md)
+- [Deployment Guide](../../docs/soroban-deployment.md)
 
 ## License
 

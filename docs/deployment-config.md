@@ -531,5 +531,5 @@ jq . .validation-results.json
 
 For more information, see:
 - [Soroban Deployment Guide](./soroban-deployment.md)
-- [Environment Setup Guide](./.env.example)
-- [Sanctifier Documentation](./README.md)
+- [Environment Setup Guide](../.env.example)
+- [Sanctifier Documentation](../README.md)

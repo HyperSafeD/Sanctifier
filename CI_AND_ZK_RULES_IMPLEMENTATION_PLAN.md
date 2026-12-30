@@ -1211,9 +1211,6 @@ Both are replay attacks but in different contexts.
 - **Z003**: Public input leakage
 - **S012**: Missing access control
 
-## References
-- [ZK Replay Attack Prevention](https://zkp.science/replay)
-- [Context Binding in ZK Proofs](https://eprint.iacr.org/2023/456)
 ```
 
 **Estimated Effort**: 3-4 days (after #1192, #1194, #1197 dependencies)

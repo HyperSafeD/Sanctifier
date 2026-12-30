@@ -238,20 +238,20 @@ soroban account balance --account $SOROBAN_ACCOUNT_ID --network testnet
    - Runs validation every 6 hours
 
 4. **Production Setup**
-   - Review [CI/CD Setup Guide](../docs/ci-cd-setup.md)
+   - Review [CI/CD Setup Guide](./docs/ci-cd-setup.md)
    - Configure branch protection
    - Set up production networks
 
 ## 📖 Documentation
 
 ### Quick References
-- [CLI Deploy Command](../tooling/sanctifier-cli/README.md)
-- [Bash Script Options](../scripts/README.md)
+- [CLI Deploy Command](./tooling/sanctifier-cli/README.md)
+- [Bash Script Options](./scripts/README.md)
 
 ### In-Depth Guides
-- [Full Deployment Guide](../docs/soroban-deployment.md)
-- [CI/CD Setup](../docs/ci-cd-setup.md)
-- [Runtime Guard Contract](../contracts/runtime-guard-wrapper/README.md)
+- [Full Deployment Guide](./docs/soroban-deployment.md)
+- [CI/CD Setup](./docs/ci-cd-setup.md)
+- [Runtime Guard Contract](./contracts/runtime-guard-wrapper/README.md)
 
 ### External Resources
 - [Soroban Documentation](https://soroban.stellar.org/docs)

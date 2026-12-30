@@ -89,5 +89,5 @@ Expected Sanctifier output:
 
 ## References
 
-- [Sanctifier S001 rule docs](../../docs/rules/S001-missing-auth.md)
+- [Sanctifier S001 rule docs](../../docs/rules/S001.md)
 - [Soroban auth model](https://developers.stellar.org/docs/learn/smart-contract-internals/authorization)

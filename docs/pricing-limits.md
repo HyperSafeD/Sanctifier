@@ -1,5 +1,8 @@
 # Sanctifier Hosted API — Pricing & Limits
 
+> [!IMPORTANT]
+> **Planned.** The hosted API described here is not available yet, and the endpoints, tiers and targets may change. Progress is tracked in [#2251](https://github.com/HyperSafeD/Sanctifier/issues/2251). Today, use the CLI, the GitHub Action or the web scanner.
+
 ## API Endpoint
 
 **POST** `/api/v1/analyze`

@@ -266,7 +266,7 @@ pub fn claim(env: Env, leaf: BytesN<32>, path: Vec<BytesN<32>>) {
 
 - [0xPARC ZK Bug Tracker](https://github.com/0xPARC/zk-bug-tracker) — curated list of real-world ZK application bugs
 - [Trail of Bits: ZK Security](https://blog.trailofbits.com/2022/04/13/part-1-coordinated-disclosure-of-vulnerabilities-affecting-girault-bulletproofs-and-plonk/)
-- [Zellic: Common ZK vulnerabilities](https://www.zellic.io/blog/the-frozen-heart-vulnerability-in-plonk)
+- [Trail of Bits: The Frozen Heart vulnerability in PlonK](https://blog.trailofbits.com/2022/04/18/the-frozen-heart-vulnerability-in-plonk/)
 - [Noir language documentation](https://noir-lang.org/)
 - [Soroban authorization model](https://soroban.stellar.org/docs/fundamentals/authorization)
 - [Soroban fees and metering](https://soroban.stellar.org/docs/fundamentals/fees-and-metering)

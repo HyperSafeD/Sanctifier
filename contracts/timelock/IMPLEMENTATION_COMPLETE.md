@@ -10,7 +10,7 @@
 
 ### ✅ Criterion 1: `execute_unsafe()` is exploitable in test
 
-**Implementation**: [contracts/timelock/src/lib.rs](../src/lib.rs#L241-L279)
+**Implementation**: [contracts/timelock/src/lib.rs](src/lib.rs#L241-L279)
 
 ```rust
 pub fn execute_unsafe(
@@ -40,7 +40,7 @@ pub fn execute_unsafe(
 }
 ```
 
-**Test**: [test_execute_unsafe_bypasses_delay](../src/test.rs#L45-L67)
+**Test**: [test_execute_unsafe_bypasses_delay](src/test.rs#L45-L67)
 
 ```rust
 #[test]
@@ -81,7 +81,7 @@ fn test_execute_unsafe_bypasses_delay() {
 
 ### ✅ Criterion 2: `execute()` cannot be exploited
 
-**Implementation**: [contracts/timelock/src/lib.rs](../src/lib.rs#L200-L240)
+**Implementation**: [contracts/timelock/src/lib.rs](src/lib.rs#L200-L240)
 
 ```rust
 pub fn execute(
@@ -118,7 +118,7 @@ pub fn execute(
 }
 ```
 
-**Test**: [test_safe_execute_enforces_delay](../src/test.rs#L69-L103)
+**Test**: [test_safe_execute_enforces_delay](src/test.rs#L69-L103)
 
 ```rust
 #[test]
@@ -172,7 +172,7 @@ fn test_safe_execute_enforces_delay() {
    - The `test_safe_execute_enforces_delay` test verifies that attempting execution before the delay would fail
    - By contrast, `test_execute_unsafe_bypasses_delay` shows the vulnerable version has no such check
 
-2. **Comparison Test** (`test_timelock_flow`): [contracts/timelock/src/test.rs](../src/test.rs#L10-L43)
+2. **Comparison Test** (`test_timelock_flow`): [contracts/timelock/src/test.rs](src/test.rs#L10-L43)
    - Schedules a transaction
    - Attempts execution before delay (would fail on safe version)
    - Advances ledger timestamp past the delay

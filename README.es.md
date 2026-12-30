@@ -1,6 +1,6 @@
 <div align="center">
 
-**[English](README.md)** | **[Español](README.es.md)** | **[中文](README.zh-CN.md)** | **[日本語](README.ja.md)** | **[Français](README.fr.md)**
+**[English](README.md)** | **[Español](README.es.md)** | **[中文](README.zh-CN.md)**
 
 </div>
 
@@ -15,9 +15,8 @@
 
   [![CI](https://github.com/HyperSafeD/Sanctifier/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HyperSafeD/Sanctifier/actions/workflows/ci.yml)
   [![Codecov](https://codecov.io/gh/HyperSafeD/Sanctifier/graph/badge.svg)](https://codecov.io/gh/HyperSafeD/Sanctifier)
-  [![crates.io](https://img.shields.io/crates/v/sanctifier-cli.svg)](https://crates.io/crates/sanctifier-cli)
   [![Soroban Testnet](https://img.shields.io/badge/Soroban%20Testnet-Live-2dd4bf?style=flat-square&logo=stellar)](LIVE_TESTNET.md)
-  [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+  [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 </div>
 
 ---
@@ -72,10 +71,10 @@ stellar events --network testnet --start-ledger <LATEST> \
 | **CLI `sanctifier`** | Desarrollo local, scripts, rutas calientes | **30 segundos** |
 | **Acción de GitHub** | Cada PR, cada push | **Un commit** |
 | **Panel Web** (Next.js) | Auditores, revisores, demos de hackathon | Arrastra y suelta un archivo `.rs` |
-| **Extensión VS Code** | Diagnósticos en línea mientras escribes | Una instalación |
+| **Extensión VS Code** | Diagnósticos en línea mientras escribes | Compilar desde el código fuente (aún no está en el Marketplace) |
 | **Guardia de Ejecución en cadena** | Ruta forense después del despliegue | Un envoltorio de contrato |
 
-El mismo motor debajo de todos (se compila cruzado a WASM para la ruta del navegador), así que los hallazgos son idénticos bit a bit dondequiera que escanees.
+La CLI, la Acción de GitHub y el escáner web ejecutan las mismas reglas. El escáner web las ejecuta en tu navegador, con una compilación WebAssembly que la CI compara con la CLI. La extensión de VS Code usa sus propias comprobaciones ligeras (S001–S006) mientras escribes.
 
 ---
 
@@ -83,7 +82,7 @@ El mismo motor debajo de todos (se compila cruzado a WASM para la ruta del naveg
 
 ```bash
 # 1. instalar
-cargo install sanctifier-cli
+cargo install --git https://github.com/HyperSafeD/Sanctifier sanctifier-cli --locked
 
 # 2. escanear
 sanctifier analyze ./contracts/my-token
@@ -154,7 +153,7 @@ npm run dev
 # → http://localhost:3000
 ```
 
-- **`/scan`** — arrastra un archivo `.rs`, obtén hallazgos en <2s
+- **`/scan`** — arrastra un archivo `.rs`; se analiza en tu navegador y nunca se sube
 - **`/dashboard`** — carga un reporte JSON, profundiza por severidad, ve un grafo de llamadas en vivo
 - **`/playground`** — prueba contratos vulnerables enlatados (gap de auth, desbordamiento, PRNG inseguro, …)
 - **`/terminal`** — `sanctifier` en un emulador de terminal para demos guiadas
@@ -165,12 +164,11 @@ npm run dev
 
 | Método | Comando |
 |--------|---------|
-| **crates.io** | `cargo install sanctifier-cli` |
+| **Cargo** | `cargo install --git https://github.com/HyperSafeD/Sanctifier sanctifier-cli --locked` |
 | **Desde fuente** | `git clone https://github.com/HyperSafeD/Sanctifier && cd Sanctifier && make release` |
 | **Codespaces** | [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/HyperSafeD/Sanctifier) |
-| **Docker** | `docker run --rm -v $PWD:/src ghcr.io/hypersafed/sanctifier analyze /src` |
 
-**Requisitos previos:** Rust 1.78+, además de `libz3-dev` y `clang`/`libclang-dev` para el backend de verificación formal Z3.
+**Requisitos previos:** Rust 1.78+. La CLI no necesita Z3; solo hace falta para compilar todo el workspace.
 
 ```bash
 # Debian/Ubuntu
@@ -179,7 +177,6 @@ sudo apt-get install libz3-dev clang libclang-dev
 brew install z3 llvm
 ```
 
-Omite Z3 completamente con `cargo install sanctifier-cli --no-default-features` — cada regla excepto `S011` aún se ejecuta.
 
 ---
 
@@ -247,15 +244,13 @@ Sanctifier se envía en oleadas. Lo que está hecho, lo que sigue, lo que es des
 
 **Enviado**
 - 12 reglas de análisis canónicas (S001–S012) con códigos estables
-- CLI, Acción de GitHub, Panel Web, Extensión VS Code, compilación WASM
+- CLI, Acción de GitHub, Panel Web, extensión de VS Code (desde el código fuente), escáner en el navegador (WASM)
 - Contratos de guardia de ejecución testnet en vivo emitiendo eventos de auditoría en cadena
 - Salida SARIF + JSON, esquema draft-07, generador de insignias
 - Modo diff, modo watch, escaneo cargo-workspace, parcheador
 
 **En curso** (consulta los [issues contrib-wave](https://github.com/HyperSafeD/Sanctifier/issues?q=contrib-wave+in%3Atitle))
 - Proveedor LLM real para `/api/ai/explain` (actualmente stub)
-- `sanctifier lsp` agnóstico de editor para Neovim / Helix / Zed
-- Salida `--ndjson` streaming para tubería incremental
 - Formateador de comentarios de PR de GitHub con delta vs base
 - 20+ nuevas reglas del motor (carrera de allowance, bumps TTL, `try_call` entre contratos, taint a través de destructuras, …)
 
@@ -316,7 +311,7 @@ Empieza con [CONTRIBUTING.md](CONTRIBUTING.md), luego elige un issue y saluda.
 
 ## Licencia
 
-MIT — consulta [LICENSE](LICENSE).
+Con licencia [MIT](LICENSE-MIT) o [Apache 2.0](LICENSE-APACHE), a tu elección.
 
 <div align="center">
   <sub>Construido para el ecosistema Stellar Soroban · Mainnet no perdona · Nivel auditor, en CI.</sub>

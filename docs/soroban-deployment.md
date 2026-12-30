@@ -453,7 +453,7 @@ gh secret set SOROBAN_SECRET_KEY --body "new-value"
 - [Soroban Documentation](https://soroban.stellar.org/docs)
 - [Stellar CLI Reference](https://github.com/stellar/stellar-cli)
 - [GitHub Actions Documentation](https://docs.github.com/en/actions)
-- [Sanctifier Documentation](./README.md)
+- [Sanctifier Documentation](../README.md)
 
 ---
 

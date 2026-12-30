@@ -514,7 +514,7 @@ themselves, via the
 
 - [0xPARC ZK Bug Tracker](https://github.com/0xPARC/zk-bug-tracker)
 - [Trail of Bits: Coordinated disclosure of vulnerabilities affecting Girault, Bulletproofs, and PlonK ("Frozen Heart")](https://blog.trailofbits.com/2022/04/13/part-1-coordinated-disclosure-of-vulnerabilities-affecting-girault-bulletproofs-and-plonk/)
-- [Zellic: The Frozen Heart Vulnerability in PlonK](https://www.zellic.io/blog/the-frozen-heart-vulnerability-in-plonk)
+- [Trail of Bits: The Frozen Heart vulnerability in PlonK](https://blog.trailofbits.com/2022/04/18/the-frozen-heart-vulnerability-in-plonk/)
 - [`docs/zk-security-guide.md`](zk-security-guide.md) — secure design patterns per threat class
 - [`docs/ZK-INTEGRATION-GUIDE.md`](ZK-INTEGRATION-GUIDE.md) — CI wiring for `sanctifier zk lint`
 - [`docs/case-studies/zk-private-transfer.md`](case-studies/zk-private-transfer.md) — worked example of T3

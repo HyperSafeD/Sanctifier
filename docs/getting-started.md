@@ -2,10 +2,6 @@
 
 Welcome to **Sanctifier** — the comprehensive security and formal verification suite for [Stellar Soroban](https://soroban.stellar.org/) smart contracts. This guide walks you through scanning your first Soroban contract in under five minutes.
 
-> **Recording:** An asciinema walkthrough of this tutorial is available at
-> [`docs/assets/getting-started.cast`](./assets/getting-started.cast). Play it with
-> `asciinema play docs/assets/getting-started.cast` to see the full terminal session.
-
 ---
 
 ## 1. Prerequisites
@@ -57,17 +53,16 @@ soroban --version   # e.g. soroban 20.x.x
 
 | Method | Command | Best for |
 |--------|---------|----------|
-| **Cargo (recommended)** | `cargo install sanctifier-cli --locked` | Most users; includes Z3 verification |
-| **Cargo (no Z3)** | `cargo install sanctifier-cli --locked --no-default-features` | Faster install; all rules except S011 work |
-| **Docker** | `docker run --rm -v $PWD:/src ghcr.io/hypersafed/sanctifier analyze /src` | No local Rust toolchain needed |
-| **Pre-built binary** | Download from [Releases](https://github.com/HyperSafeD/Sanctifier/releases/latest) | No Rust toolchain required |
+| **Cargo (recommended)** | `cargo install --git https://github.com/HyperSafeD/Sanctifier sanctifier-cli --locked` | Most users; does not need Z3 |
 
-### Install with Cargo
+### Build from source
 
-Install the Sanctifier CLI directly from crates.io (Rust 1.78 or later is required):
+Sanctifier is not on crates.io yet, and there are no prebuilt binaries. Build it from source with Rust 1.78 or later:
 
 ```bash
-cargo install sanctifier-cli --locked
+git clone https://github.com/HyperSafeD/Sanctifier
+cd Sanctifier
+cargo install --path tooling/sanctifier-cli --locked
 ```
 
 > **Note:** Ensure `~/.cargo/bin` is on your `PATH`. If not, add it to your shell profile:
@@ -88,40 +83,16 @@ Verify the installation succeeded:
 sanctifier --version
 ```
 
-Update to the latest Sanctifier binary at any time with:
+To update, pull the latest source and install again:
 
 ```bash
-cargo install sanctifier-cli --locked --force
+git pull
+cargo install --path tooling/sanctifier-cli --locked --force
 ```
 
 **Installation troubleshooting:**
 - If you see `error: could not compile 'sanctifier-cli'`, ensure your Rust toolchain is up-to-date: `rustup update stable`
-- On macOS/Linux with Z3 linker errors, install: `brew install z3` (macOS) or `sudo apt install libz3-dev` (Ubuntu)
-- To skip Z3 compilation: `cargo install sanctifier-cli --locked --no-default-features`
-
-### Pre-built Binaries
-
-Download a prebuilt binary for your platform (no Rust toolchain is required):
-
-| Platform | Download |
-|----------|----------|
-| **Linux (x86_64)** | [sanctifier-linux-amd64](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-linux-amd64) |
-| **Linux (musl)** | [sanctifier-linux-amd64-musl](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-linux-amd64-musl) |
-| **macOS (Intel)** | [sanctifier-macos-amd64](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-macos-amd64) |
-| **macOS (Apple Silicon)** | [sanctifier-macos-arm64](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-macos-arm64) |
-| **Windows** | [sanctifier-windows-amd64.exe](https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-windows-amd64.exe) |
-
-**Verifying binaries:** Each release includes SHA256 checksums for integrity verification:
-
-```bash
-# Linux/macOS
-curl -LO https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-linux-amd64
-curl -LO https://github.com/HyperSafeD/Sanctifier/releases/latest/download/sanctifier-linux-amd64.sha256
-sha256sum -c sanctifier-linux-amd64.sha256
-
-# Windows (PowerShell)
-(Get-FileHash sanctifier-windows-amd64.exe).Hash -eq (Get-Content sanctifier-windows-amd64.exe.sha256)
-```
+- Building the CLI does not need Z3.
 
 ### System Requirements
 
@@ -231,7 +202,7 @@ it and does not run the scan (see [Troubleshooting](#10-troubleshooting)).
 ```
 
 If you would rather not use the `sanctifier-cli` feature, install the CLI yourself in the
-container, for example `"postCreateCommand": "cargo install sanctifier-cli"`, and point
+container, for example `"postCreateCommand": "cargo install --git https://github.com/HyperSafeD/Sanctifier sanctifier-cli --locked"`, and point
 `sanctifier.sanctifierPath` at the resulting binary.
 
 ---
@@ -587,7 +558,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install Sanctifier
-        run: cargo install sanctifier-cli --locked
+        run: cargo install --git https://github.com/HyperSafeD/Sanctifier sanctifier-cli --locked
 
       - name: Run security scan
         run: sanctifier analyze ./contracts --format json | tee sanctifier-report.json
@@ -639,7 +610,7 @@ If you're on a newer Rust toolchain (1.82+) and still see this, some Soroban SDK
 rustup target add wasm32v1-none
 ```
 
-### `error: failed to run custom build command for 'soroban-sdk'` during `cargo install sanctifier-cli`
+### `error: failed to run custom build command for 'soroban-sdk'` during `cargo install --git https://github.com/HyperSafeD/Sanctifier sanctifier-cli --locked`
 
 This usually means your Rust toolchain is older than what `soroban-sdk` requires. Update Rust first:
 
@@ -704,7 +675,7 @@ silently), and that you haven't already added the feature. See
 not exist there. Set it to the CLI's location in the container (for example the output of
 `which sanctifier` in the container terminal). If the container rebuild fails while pulling
 `ghcr.io/devcontainers/features/sanctifier-cli:1`, remove that feature and install the CLI with
-`cargo install sanctifier-cli` in `postCreateCommand` instead.
+`cargo install --git https://github.com/HyperSafeD/Sanctifier sanctifier-cli --locked` in `postCreateCommand` instead.
 
 ### Still stuck?
 

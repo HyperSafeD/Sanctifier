@@ -280,7 +280,7 @@ cargo test --test versioning_tests
 
 - [Semantic Versioning](https://semver.org/)
 - [JSON Schema](https://json-schema.org/)
-- [WASM Bindings](https://rustwasm.org/docs/wasm-bindgen/)
+- [WASM Bindings](https://wasm-bindgen.github.io/wasm-bindgen/)
 
 
 // Comment for starting on the task 

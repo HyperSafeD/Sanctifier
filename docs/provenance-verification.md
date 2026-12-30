@@ -20,7 +20,7 @@ grep -v '^#' CHECKSUMS.txt | sha256sum -c
 
 ## Verification using GitHub Attestations
 
-Sanctifier uses [GitHub Artifact Attestations](https://github.blog/2024-05-02-introducing-github-artifact-attestations-now-in-public-beta/) to provide SLSA-aligned provenance.
+Sanctifier uses [GitHub Artifact Attestations](https://github.blog/news-insights/product-news/introducing-artifact-attestations-now-in-public-beta/) to provide SLSA-aligned provenance.
 
 ### Prerequisites
 

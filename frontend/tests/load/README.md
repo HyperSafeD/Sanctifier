@@ -344,8 +344,8 @@ After running tests, document findings:
 ## References
 
 - [K6 Documentation](https://k6.io/docs/)
-- [K6 Cloud](https://k6.io/cloud/) - Optional hosted results
-- [Grafana Integration](https://k6.io/docs/results-output/real-time/grafana/)
+- [K6 Cloud](https://grafana.com/products/cloud/k6/) - Optional hosted results
+- [Grafana Integration](https://grafana.com/docs/k6/latest/results-output/)
 - `docs/SLO.md` - Service Level Objectives
 - Issue #1154 - Load testing implementation
 - Issue #1153 - SLO definitions

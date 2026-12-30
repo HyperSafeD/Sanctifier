@@ -481,7 +481,7 @@ mv deployment-history-*.tar.gz archive/
 - [Soroban CLI Documentation](https://soroban.stellar.org/docs/tools/cli)
 - [Secrets Management](https://docs.github.com/en/actions/security-guides/encrypted-secrets)
 - [Workflow Triggers](https://docs.github.com/en/actions/using-workflows/triggering-a-workflow)
-- [Deployment Automation Guide](./SOROBAN_DEPLOYMENT.md)
+- [Deployment Automation Guide](./soroban-deployment.md)
 
 ## Next Steps
 

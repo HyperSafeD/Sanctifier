@@ -49,7 +49,7 @@ Sanctifier applies its **Z-rules** (Z001–Z014) to ZK circuits and their on-cha
 
 ```bash
 # Install the CLI (no Z3 required for ZK rules)
-cargo install sanctifier-cli --locked --no-default-features
+cargo install --git https://github.com/HyperSafeD/Sanctifier sanctifier-cli --locked
 
 # Verify
 sanctifier --version
