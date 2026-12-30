@@ -78,6 +78,20 @@ pub mod zk_missing_vk_rotation_access_control;
 pub mod zk_verification_result_ignored;
 /// Z004 — Groth16/SNARK verifier call inside a skippable if/else branch.
 pub mod zk_verifier_skippable;
+// ── PQ-series post-quantum rules (#2258) ──────────────────────────────────────
+/// PQ005 — value transfer guarded only by a BN254 pairing proof.
+pub mod pq_bn254_only_guard;
+/// PQ001 — long-lived authority checked only with Ed25519/ECDSA.
+pub mod pq_classical_only_authority;
+pub(crate) mod pq_common;
+/// PQ003 — ML-DSA key stored without auth, or rotated with no delay.
+pub mod pq_key_rotation;
+/// PQ002 — ML-DSA signature with empty context over an unbound message.
+pub mod pq_ml_dsa_replay;
+/// PQ006 — ML-DSA key/signature length from another parameter set.
+pub mod pq_ml_dsa_size_mismatch;
+/// PQ004 — classical signature accepted in place of ML-DSA.
+pub mod pq_signature_downgrade;
 
 use serde::Serialize;
 use std::any::Any;
@@ -269,6 +283,13 @@ impl RuleRegistry {
         );
         // ── Z007 (#1213) circom under-constrained inputs with optional SMT deep-verify ─
         registry.register(z007_under_constrained::Z007UnderConstrainedRule::new());
+        // ── PQ001–PQ006 post-quantum rules (#2258) ────────────────────────────
+        registry.register(pq_classical_only_authority::PqClassicalOnlyAuthorityRule::new());
+        registry.register(pq_ml_dsa_replay::PqMlDsaReplayRule::new());
+        registry.register(pq_key_rotation::PqKeyRotationRule::new());
+        registry.register(pq_signature_downgrade::PqSignatureDowngradeRule::new());
+        registry.register(pq_bn254_only_guard::PqBn254OnlyGuardRule::new());
+        registry.register(pq_ml_dsa_size_mismatch::PqMlDsaSizeMismatchRule::new());
         registry
     }
 }
