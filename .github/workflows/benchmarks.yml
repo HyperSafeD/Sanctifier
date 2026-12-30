@@ -3,30 +3,22 @@ name: Performance Benchmarks
 on:
   # Run on PRs and pushes to main so regressions are caught before merge.
   pull_request:
-    paths:
-      - 'tooling/**'
-      - 'benchmarks/**'
-      - '.github/workflows/benchmarks.yml'
-  push:
-    branches:
-      - main
-    paths:
-      - 'tooling/**'
-      - 'benchmarks/**'
-      - '.github/workflows/benchmarks.yml'
-  # Manual trigger kept for ad-hoc runs.
-  workflow_dispatch: {}
-  # Also run on PRs that touch performance-sensitive paths so regressions are
-  # caught before merge rather than after.
-  pull_request:
     branches: ["main"]
     paths:
-      - "tooling/sanctifier-core/**"
-      - "tooling/sanctifier-detector/**"
-      - "tooling/sanctifier-cli/**"
+      - "tooling/**"
       - "benchmarks/**"
       - "scripts/compare-benchmarks.py"
       - ".github/workflows/benchmarks.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "tooling/**"
+      - "benchmarks/**"
+      - "scripts/compare-benchmarks.py"
+      - ".github/workflows/benchmarks.yml"
+  # Manual trigger kept for ad-hoc runs.
+  workflow_dispatch: {}
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -56,7 +48,7 @@ jobs:
       - name: Install System Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libdbus-1-dev libudev-dev pkg-config
+          sudo apt-get install -y libdbus-1-dev libudev-dev pkg-config libz3-dev clang
           export PKG_CONFIG_PATH=/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig:$PKG_CONFIG_PATH
           echo "PKG_CONFIG_PATH=$PKG_CONFIG_PATH" >> $GITHUB_ENV
 

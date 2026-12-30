@@ -20,35 +20,22 @@ on:
     types: [labeled]
 
 jobs:
-  triage-mainnet:
-    name: Add to Mainnet Launch Readiness board
-    if: github.event.label.name == 'mainnet'
+  triage:
+    name: Add to project board
+    # Quoted because a bare ": " is not valid inside a YAML value.
+    if: "contains(fromJSON('[\"mainnet\", \"zk\", \"area: zk\"]'), github.event.label.name)"
     runs-on: ubuntu-latest
+    env:
+      PROJECT_URL: ${{ vars[github.event.label.name == 'mainnet' && 'MAINNET_PROJECT_URL' || 'ZK_PROJECT_URL'] }}
+      PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
     steps:
-      - name: Add issue to Mainnet Launch Readiness project
-        uses: actions/add-to-project@v1.0.2
-        with:
-          project-url: ${{ vars.MAINNET_PROJECT_URL }}
-          github-token: ${{ secrets.PROJECT_TOKEN }}
+      - name: Skip when the boards are not set up
+        if: env.PROJECT_URL == '' || env.PROJECT_TOKEN == ''
+        run: echo "::notice::Set PROJECT_TOKEN and the project URL variables to enable board triage."
 
-  triage-zk:
-    name: Add to ZK Integration board
-    if: github.event.label.name == 'zk'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Add issue to ZK Integration project
+      - name: Add issue to the project
+        if: env.PROJECT_URL != '' && env.PROJECT_TOKEN != ''
         uses: actions/add-to-project@v1.0.2
         with:
-          project-url: ${{ vars.ZK_PROJECT_URL }}
-          github-token: ${{ secrets.PROJECT_TOKEN }}
-
-  triage-area-zk:
-    name: Add to ZK Integration board (area:zk label)
-    if: github.event.label.name == 'area: zk'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Add issue to ZK Integration project
-        uses: actions/add-to-project@v1.0.2
-        with:
-          project-url: ${{ vars.ZK_PROJECT_URL }}
-          github-token: ${{ secrets.PROJECT_TOKEN }}
+          project-url: ${{ env.PROJECT_URL }}
+          github-token: ${{ env.PROJECT_TOKEN }}

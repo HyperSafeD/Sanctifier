@@ -105,9 +105,11 @@ jobs:
 
       - name: Check for visual changes
         if: github.event_name == 'pull_request'
+        env:
+          CHANGE_COUNT: ${{ steps.chromatic.outputs.changeCount }}
         run: |
-          if [ "${{ steps.chromatic.outputs.changeCount }}" -gt "0" ]; then
-            echo "⚠️ Visual changes detected: ${{ steps.chromatic.outputs.changeCount }} changes"
+          if [ "${CHANGE_COUNT:-0}" -gt 0 ]; then
+            echo "⚠️ Visual changes detected: $CHANGE_COUNT changes"
             echo "Review required at: ${{ steps.chromatic.outputs.buildUrl }}"
           else
             echo "✅ No visual changes detected"

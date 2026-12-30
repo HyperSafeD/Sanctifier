@@ -144,7 +144,7 @@ jobs:
             target: x86_64-unknown-linux-gnu
             artifact_name: sanctifier-linux-amd64
             asset_name: sanctifier-linux-amd64
-          - os: macos-13
+          - os: macos-15-intel
             target: x86_64-apple-darwin
             artifact_name: sanctifier-macos-amd64
             asset_name: sanctifier-macos-amd64
@@ -364,57 +364,43 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Download macOS binaries from release
+      - name: Download binaries from release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
         run: |
           mkdir -p binaries
-          gh release download "$TAG" --repo "$REPO" --pattern 'sanctifier-macos-amd64' --dir binaries
-          gh release download "$TAG" --repo "$REPO" --pattern 'sanctifier-macos-arm64' --dir binaries
-
-      - name: Calculate SHA256 checksums
-        id: shas
-        run: |
-          echo "amd64=$(sha256sum binaries/sanctifier-macos-amd64 | awk '{print $1}')" >> $GITHUB_OUTPUT
-          echo "arm64=$(sha256sum binaries/sanctifier-macos-arm64 | awk '{print $1}')" >> $GITHUB_OUTPUT
+          for asset in sanctifier-macos-arm64 sanctifier-macos-amd64 sanctifier-linux-amd64-musl; do
+            gh release download "$TAG" --repo "$REPO" --pattern "$asset" --dir binaries
+            sha256sum "binaries/$asset" | cut -d ' ' -f 1 > "binaries/$asset.digest"
+          done
 
       - name: Generate updated formula
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          VERSION="${{ github.ref_name }}"
-          VERSION="${VERSION#v}"
-          AMD64_SHA="${{ steps.shas.outputs.amd64 }}"
-          ARM64_SHA="${{ steps.shas.outputs.arm64 }}"
-
-          python3 -c "
+          python3 - <<'PY'
+          import os
           import re
+          from pathlib import Path
 
-          with open('homebrew/sanctifier.rb', 'r') as f:
-              content = f.read()
+          formula = Path("homebrew/sanctifier.rb")
+          text = formula.read_text()
+          text, count = re.subn(
+              r'version "[^"]*"', f'version "{os.environ["TAG"].removeprefix("v")}"', text, count=1
+          )
+          assert count == 1, "version line not found"
 
-          content = re.sub(r'version \"[^\"]*\"', f'version \"{VERSION}\"', content)
-          content = re.sub(
-              r'url \"https://github\.com/HyperSafeD/Sanctifier/releases/download/v[^\"]*/sanctifier-macos-arm64\"',
-              f'url \"https://github.com/HyperSafeD/Sanctifier/releases/download/v{VERSION}/sanctifier-macos-arm64\"',
-              content
-          )
-          content = re.sub(
-              r'url \"https://github\.com/HyperSafeD/Sanctifier/releases/download/v[^\"]*/sanctifier-macos-amd64\"',
-              f'url \"https://github.com/HyperSafeD/Sanctifier/releases/download/v{VERSION}/sanctifier-macos-amd64\"',
-              content
-          )
-          content = re.sub(
-              r'url \"https://github\.com/HyperSafeD/Sanctifier/releases/download/v[^\"]*/sanctifier-linux-amd64-musl\"',
-              f'url \"https://github.com/HyperSafeD/Sanctifier/releases/download/v{VERSION}/sanctifier-linux-amd64-musl\"',
-              content
-          )
-          content = re.sub(r'sha256 \"[a-f0-9]{64}\"', f'sha256 \"{ARM64_SHA}\"', content, count=1)
-          content = re.sub(r'sha256 \"[a-f0-9]{64}\"', f'sha256 \"{AMD64_SHA}\"', content, count=1)
-
-          with open('homebrew/sanctifier.rb', 'w') as f:
-              f.write(content)
-          "
+          # Each url line is followed by the checksum of that asset.
+          for asset in ("sanctifier-macos-arm64", "sanctifier-macos-amd64", "sanctifier-linux-amd64-musl"):
+              digest = Path(f"binaries/{asset}.digest").read_text().strip()
+              text, count = re.subn(
+                  rf'(/{asset}"\s+sha256 ")[0-9a-f]{{64}}"', rf'\g<1>{digest}"', text
+              )
+              assert count == 1, f"checksum line for {asset} not found"
+          formula.write_text(text)
+          PY
 
           echo "Generated homebrew/sanctifier.rb:"
           cat homebrew/sanctifier.rb
