@@ -1,0 +1,59 @@
+name: Precision Benchmark
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch: {}
+  pull_request:
+    # Only the benchmark itself. Rule changes are measured weekly or on demand.
+    paths:
+      - "benchmarks/corpus/**"
+      - "benchmarks/labels/**"
+      - "scripts/fetch-corpus.sh"
+      - "scripts/precision-report"
+      - "tests/precision/**"
+      - ".github/workflows/precision-benchmark.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: precision-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  precision:
+    name: Scan the benchmark corpus
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Test the report script
+        run: python -m unittest discover -s tests/precision -p "test_*.py"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build the CLI
+        run: cargo build --release --locked -p sanctifier-cli
+
+      - name: Fetch the corpus
+        run: scripts/fetch-corpus.sh
+
+      - name: Measure precision
+        run: |
+          status=0
+          scripts/precision-report --check > precision.md || status=$?
+          cat precision.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Upload the report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: precision-report
+          path: precision.md

@@ -14,6 +14,7 @@ listed at the end.
 |------|-------|----------------|
 | **Python** | `action_inputs.py`, `action_summary.py`, `resolve_action_version.py`, `analyze-soroban-examples.py` | Python **3.7+**. Standard library only. |
 | | `compare-benchmarks.py` | Python **3.6+**. Standard library only. |
+| | `precision-report` | Python **3.11+** (`tomllib`). Standard library only. |
 | **Node.js** | `validate_docs_specs.js`, `validate_release_artifacts.js` | Any maintained Node (run on 18, 20, 22, 24 and 26). CommonJS, built-in modules only. |
 | | `validate_db.js` | Same Node range, **plus** `npm ci` at the repo root: it `require`s `ajv`, `ajv-formats` and `yaml`. `ajv` is not listed in `package.json` directly; it arrives through the `ajv-cli` dev dependency. |
 | **Bash** | every `*.sh` | `bash`. External tools are listed per script below. |
@@ -48,6 +49,7 @@ runs it or record the requirement here.
 | `resolve_action_version.py` | Turns the action ref and the requested version into a crates.io version string to install (rejects arbitrary `cargo install` arguments). | Python 3.7+ | `action.yml` |
 | `analyze-soroban-examples.py` | Runs the CLI over every contract in a checkout of the official Soroban examples and writes a JSON summary. Usage: `<examples-root> <sanctifier-cli> <output-json>`. | Python 3.7+; a built `sanctifier` | `soroban-examples.yml` |
 | `compare-benchmarks.py` | Compares current benchmark results against a baseline and fails on a regression above 10%. | Python 3.6+ | Not called by any workflow; see also `update-baseline.sh` |
+| `precision-report` | Scans the benchmark corpus, applies the verdicts in `benchmarks/labels/` and writes `docs/benchmarks/precision.md` (`--check` fails on a regression and writes nothing). See `benchmarks/README.md`. | Python 3.11+; `git`; a built `sanctifier`; the corpus from `fetch-corpus.sh` | `precision-benchmark.yml`; unit tests in `tests/precision/` |
 | `check-wasm-parity.mjs` | Runs the committed browser engine and the CLI over every contract and CLI fixture and fails if any finding differs. Usage: `<sanctifier-binary>`. | Node 18+; a built `sanctifier` | the `ci` job in `ci.yml` |
 | `validate_db.js` | Validates `data/vulnerability-db.json` and the SARIF / severity / security-review YAML files against their JSON Schemas. | Node + `npm ci` (see above) | `npm run lint:db`, part of `make lint`, which `ci.yml` runs |
 | `validate_docs_specs.js` | Checks the docs/specs integration coverage: that the required docs exist with their key sections (`DOCUMENTATION_INDEX.md`, the docs-specs, troubleshooting, API-reference and action-support-matrix docs), and that `ci.yml`, `package.json` and `action.yml` still contain what those docs describe. | Node | `npm run docs:specs:check`; the docs/specs job in `ci.yml` |
@@ -69,6 +71,7 @@ runs it or record the requirement here.
 | `test-script-validation.sh` | Tests the input validation of `deploy-soroban-testnet.sh` and `validate-runtime-guards.sh` against stub tools. | `bash` | Manual (no workflow runs it) |
 | `setup.sh` | Contributor setup: checks for Rust, `soroban` and Node/npm and offers to install what is missing. | `rustup`/`cargo`, `curl`, `npm` | Manual |
 | `setup-test-network.sh` | Starts a standalone Soroban network in Docker (container `soroban-standalone` on port 8000) for E2E tests. | `docker`, `curl` | Manual |
+| `fetch-corpus.sh [dest]` | Downloads the third-party contracts pinned in `benchmarks/corpus/manifest.toml` (default: `target/corpus`). | `git`, Python 3.11+ | `precision-benchmark.yml` |
 | `check-benchmarks.sh` | Runs the SMT latency benchmark and the Criterion benchmarks for `sanctifier-core`. | `cargo` | Manual |
 | `update-baseline.sh` | Copies `benchmarks/current.json` over `benchmarks/baseline.json`. | `jq` | Manual |
 | `measure-core-coverage.sh` | Measures `sanctifier-core` line coverage and exits 1 below 90%. | `cargo-tarpaulin`, `jq`, `bc` | Manual; see `docs/RELEASE_CHECKLIST.md` |

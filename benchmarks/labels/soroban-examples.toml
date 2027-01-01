@@ -1,0 +1,296 @@
+# Verdicts for stellar/soroban-examples at 2c482d3eaf (main, 2026-12-17).
+# Format and definitions: benchmarks/README.md
+
+[[label]]
+rule = "auth_gap"
+file = "cross_contract/contract_b/src/lib.rs"
+function = "add_with"
+verdict = "fp"
+reason = "Forwards to a pure `add`. No state, funds or privileges are involved."
+
+[[label]]
+rule = "auth_gap"
+file = "custom_types/src/lib.rs"
+function = "increment"
+verdict = "wontfix"
+reason = "Accurate, but the demo counter is meant to be public."
+
+[[label]]
+rule = "auth_gap"
+file = "errors/src/lib.rs"
+function = "increment"
+verdict = "wontfix"
+reason = "Accurate, but the demo counter is meant to be public."
+
+[[label]]
+rule = "auth_gap"
+file = "events/src/lib.rs"
+function = "increment"
+verdict = "wontfix"
+reason = "Accurate, but the demo counter is meant to be public."
+
+[[label]]
+rule = "auth_gap"
+file = "increment/src/lib.rs"
+function = "increment"
+verdict = "wontfix"
+reason = "Accurate, but the demo counter is meant to be public."
+
+[[label]]
+rule = "auth_gap"
+file = "increment_with_fuzz/src/lib.rs"
+function = "increment"
+verdict = "wontfix"
+reason = "Accurate, but the demo counter is meant to be public."
+
+[[label]]
+rule = "auth_gap"
+file = "increment_with_pause/src/lib.rs"
+function = "increment"
+verdict = "wontfix"
+reason = "Accurate, but the demo counter is meant to be public."
+
+[[label]]
+rule = "auth_gap"
+file = "merkle_distribution/src/lib.rs"
+function = "claim"
+verdict = "fp"
+reason = "Permissionless by design: the Merkle proof fixes receiver and amount."
+
+[[label]]
+rule = "auth_gap"
+file = "other_custom_types/src/lib.rs"
+function = "inc"
+verdict = "wontfix"
+reason = "Accurate, but the demo counter is meant to be public."
+
+[[label]]
+rule = "auth_gap"
+file = "pause/src/lib.rs"
+function = "set"
+verdict = "tp"
+reason = "Anyone can pause or unpause the contracts that rely on this one."
+
+[[label]]
+rule = "auth_gap"
+file = "ttl/src/lib.rs"
+function = "extend_instance"
+verdict = "fp"
+reason = "Only calls `extend_ttl`, which is not privileged."
+
+[[label]]
+rule = "auth_gap"
+file = "ttl/src/lib.rs"
+function = "extend_persistent"
+verdict = "fp"
+reason = "Only calls `extend_ttl`, which is not privileged."
+
+[[label]]
+rule = "auth_gap"
+file = "ttl/src/lib.rs"
+function = "extend_temporary"
+verdict = "fp"
+reason = "Only calls `extend_ttl`, which is not privileged."
+
+[[label]]
+rule = "auth_gap"
+file = "ttl/src/lib.rs"
+function = "setup"
+verdict = "wontfix"
+reason = "Accurate, but the demo only writes constants."
+
+[[label]]
+rule = "auth_gap"
+file = "workspace/contract_b/src/lib.rs"
+function = "add_with"
+verdict = "fp"
+reason = "Forwards to a pure `add`. No state, funds or privileges are involved."
+
+[[label]]
+rule = "missing_public_input_binding"
+file = "privacy-pools/contract/src/lib.rs"
+function = "withdraw"
+verdict = "tp"
+reason = "The recipient `to` is not a public signal, so a pending proof can be resubmitted with another recipient."
+
+[[label]]
+rule = "panic_detection"
+file = "atomic_swap/src/lib.rs"
+function = "swap"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "panic_detection"
+file = "fuzzing/src/lib.rs"
+function = "claim"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "panic_detection"
+file = "fuzzing/src/lib.rs"
+function = "deposit"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "panic_detection"
+file = "liquidity_pool/src/lib.rs"
+function = "__constructor"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "panic_detection"
+file = "liquidity_pool/src/lib.rs"
+function = "deposit"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "panic_detection"
+file = "liquidity_pool/src/lib.rs"
+function = "swap"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "panic_detection"
+file = "liquidity_pool/src/lib.rs"
+function = "withdraw"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "panic_detection"
+file = "privacy-pools/contract/src/lib.rs"
+function = "withdraw"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "panic_detection"
+file = "privacy-pools/contract/src/test.rs"
+function = "transfer"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "panic_detection"
+file = "simple_account/src/lib.rs"
+function = "__constructor"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "panic_detection"
+file = "single_offer/src/lib.rs"
+function = "create"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "panic_detection"
+file = "single_offer/src/lib.rs"
+function = "trade"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "panic_detection"
+file = "single_offer/src/lib.rs"
+function = "updt_price"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "panic_detection"
+file = "timelock/src/lib.rs"
+function = "claim"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "panic_detection"
+file = "timelock/src/lib.rs"
+function = "deposit"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "panic_detection"
+file = "token/src/contract.rs"
+function = "__constructor"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
+
+[[label]]
+rule = "require_auth_for_args"
+file = "fuzzing/src/lib.rs"
+function = "deposit"
+verdict = "fp"
+reason = "`require_auth()` already binds every argument of the contract call."
+
+[[label]]
+rule = "require_auth_for_args"
+file = "mint-lock/src/lib.rs"
+function = "set_minter"
+verdict = "fp"
+reason = "`require_auth()` already binds every argument of the contract call."
+
+[[label]]
+rule = "require_auth_for_args"
+file = "privacy-pools/contract/src/test.rs"
+function = "transfer"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "require_auth_for_args"
+file = "timelock/src/lib.rs"
+function = "deposit"
+verdict = "fp"
+reason = "`require_auth()` already binds every argument of the contract call."
+
+[[label]]
+rule = "unprotected_vk_rotation"
+file = "privacy-pools/contract/src/lib.rs"
+function = "__constructor"
+verdict = "fp"
+reason = "A constructor runs once, at deployment. It cannot rotate the key later."
+
+[[label]]
+rule = "zk_double_spend_risk"
+file = "groth16_verifier/contracts/bls12_381_verifier/src/lib.rs"
+function = "verify_proof"
+verdict = "fp"
+reason = "Stateless verifier that returns the result. Replay protection belongs to the caller."
+
+[[label]]
+rule = "zk_double_spend_risk"
+file = "groth16_verifier/contracts/bn254_verifier/src/lib.rs"
+function = "verify_proof"
+verdict = "fp"
+reason = "Stateless verifier that returns the result. Replay protection belongs to the caller."
+
+[[label]]
+rule = "zk_double_spend_risk"
+file = "privacy-pools/libs/zk/src/lib.rs"
+function = "verify_proof"
+verdict = "fp"
+reason = "Stateless verifier that returns the result. `withdraw` tracks nullifiers."
+
+[[label]]
+rule = "zk_missing_constraint"
+file = "merkle_distribution/src/lib.rs"
+function = "claim"
+verdict = "fp"
+reason = "A Merkle proof, not a ZK proof, and the recomputed root is checked."
+
+[[label]]
+rule = "zk_missing_constraint"
+file = "privacy-pools/contract/src/lib.rs"
+function = "__constructor"
+verdict = "fp"
+reason = "Stores the verifying key and takes no proof."

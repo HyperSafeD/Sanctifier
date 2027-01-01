@@ -1,0 +1,57 @@
+# Benchmark corpus: third-party Soroban code that Sanctifier is measured on.
+#
+# The code is never vendored. `scripts/fetch-corpus.sh` downloads each
+# repository at the exact commit below, and `scripts/precision-report` scans it.
+#
+# When you change a commit, re-check that repository's labels in
+# `benchmarks/labels/` and regenerate `docs/benchmarks/precision.md`.
+#
+#   name          id; also the name of the label file
+#   title         how the report refers to it
+#   repo, commit  what to fetch
+#   ref           human-readable name of the commit
+#   audits        public audit reports, as paths inside the repository
+#   subsets       directories that also get their own row in the report
+#   max_critical  CI fails when the scan reports more criticals than this.
+#                 Lower it whenever a precision fix lands.
+
+[[repo]]
+name = "openzeppelin-stellar-contracts"
+title = "OpenZeppelin stellar-contracts"
+repo = "https://github.com/OpenZeppelin/stellar-contracts"
+commit = "e330dec8ca6091cb837e7ce86ac49cf4e006f4b7"
+ref = "main, 2026-12-30"
+audits = ["audits"]
+subsets = ["packages/tokens"]
+max_critical = 97
+
+[[repo]]
+name = "soroban-examples"
+title = "stellar/soroban-examples"
+repo = "https://github.com/stellar/soroban-examples"
+commit = "2c482d3eafba836731fcde04569bf07aeac0aeaa"
+ref = "main, 2026-12-17"
+
+[[repo]]
+name = "blend-v2"
+title = "Blend v2"
+repo = "https://github.com/blend-capital/blend-contracts-v2"
+commit = "c19abee5b9be4f49e0cda9057e87d343e5dcc095"
+ref = "v2.0.0"
+audits = ["audits"]
+
+[[repo]]
+name = "soroswap-core"
+title = "Soroswap core"
+repo = "https://github.com/soroswap/core"
+commit = "6438eb78a5470a82bb857ab029fa5da58135b6dd"
+ref = "main, 2026-12-24"
+audits = ["audits"]
+
+[[repo]]
+name = "reflector"
+title = "Reflector oracle"
+repo = "https://github.com/reflector-network/reflector-contract"
+commit = "6fece3b6efab3c855e920c450e3a2822f14df405"
+ref = "v7.1.0"
+audits = ["audits"]

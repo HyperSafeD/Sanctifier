@@ -1,0 +1,44 @@
+# Verdicts for Soroswap core at 6438eb78a5 (main, 2026-12-24).
+# Format and definitions: benchmarks/README.md
+
+[[label]]
+rule = "auth_gap"
+file = "contracts/pair/src/test/unused_files/helpers.rs"
+function = "create_a_pair"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "contracts/pair/src/test/unused_files/helpers.rs"
+function = "initialize"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "panic_detection"
+file = "contracts/factory/src/test/deterministic.rs"
+function = "new"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "panic_detection"
+file = "contracts/pair/src/test/unused_files/helpers.rs"
+function = "dispatch_error"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "panic_detection"
+file = "contracts/router/src/test/swap.rs"
+function = "new"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "panic_detection"
+file = "contracts/token/src/contract.rs"
+function = "initialize"
+verdict = "wontfix"
+reason = "Deliberate guard: rejects bad input or state and reverts. A typed error would be better."
