@@ -32,6 +32,9 @@ See [VERSIONING_POLICY.md](./VERSIONING_POLICY.md) for the detailed policy on wh
 - `DashboardProvider` — a `useReducer` + Context store for dashboard view state, replacing fourteen
   page-level `useState` hooks in `frontend/app/dashboard/page.tsx`. State and actions are exposed
   through separate contexts so dispatch-only consumers do not re-render on unrelated state changes.
+- Precision benchmark: a pinned corpus of five real Soroban repositories, a reviewed verdict for every
+  critical, error and high finding, and a weekly CI run that fails on a regression. Results are in
+  [`docs/benchmarks/precision.md`](docs/benchmarks/precision.md) (#2254).
 - Unit tests for `CallGraph` (23 cases covering empty/undefined input, the large-graph guard,
   layout, label truncation, edge routing, and accessibility) and for `DashboardProvider` (20 cases).
 

@@ -1,0 +1,44 @@
+# Verdicts for Blend v2 at c19abee5b9 (v2.0.0).
+# Format and definitions: benchmarks/README.md
+
+[[label]]
+rule = "auth_gap"
+file = "mocks/mock-pool/src/lib.rs"
+function = "set_positions"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "mocks/moderc3156/src/lib.rs"
+function = "set_re_entrant"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "pool/src/pool/pool.rs"
+function = "load_price"
+verdict = "fp"
+reason = "Internal helper that reads the oracle and caches the price in memory."
+
+[[label]]
+rule = "auth_gap"
+file = "test-suites/src/test_fixture.rs"
+function = "create"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "test-suites/src/test_fixture.rs"
+function = "jump"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "test-suites/src/test_fixture.rs"
+function = "jump_with_sequence"
+verdict = "fp"
+reason = "Test code, never deployed."

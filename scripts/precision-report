@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""Measure Sanctifier's precision on the benchmark corpus.
+
+Scans every repository in benchmarks/corpus/manifest.toml, matches the findings
+against the hand-written verdicts in benchmarks/labels/, and writes
+docs/benchmarks/precision.md. See benchmarks/README.md.
+
+    scripts/fetch-corpus.sh
+    cargo build --release -p sanctifier-cli
+    scripts/precision-report            # rewrite the report
+    scripts/precision-report --check    # CI: fail on a regression, write nothing
+
+Needs Python 3.11 or later and no packages.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tomllib
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+VERDICTS = ("tp", "fp", "wontfix")
+# Severities that verdicts apply to. `Error` blocks CI like `Critical` does.
+TRIAGED = {"Critical", "Error", "High"}
+# What `sanctifier analyze` skips by default.
+SKIPPED_DIRS = {"target", ".git"}
+
+
+class ReportError(Exception):
+    """The measurement itself is unusable, as opposed to a bad result."""
+
+
+# (rule, file, function): enough to find a finding again without line numbers.
+Key = tuple[str, str, str]
+
+
+@dataclass
+class Scan:
+    repo: dict
+    findings: list[dict]
+    lines: int
+    labels: dict[Key, str]
+    parse_errors: int = 0
+    verdicts: list[str | None] = field(init=False)
+
+    def __post_init__(self) -> None:
+        # A function can also have lower-severity findings from the same rule.
+        # Nobody reviewed those, so they must not inherit the verdict.
+        self.verdicts = [
+            self.labels.get(key(f)) if f["severity"] in TRIAGED else None for f in self.findings
+        ]
+
+    def count(self, severity: str | None = None, under: str = "") -> int:
+        return sum(
+            (severity is None or f["severity"] == severity) and f["file"].startswith(under)
+            for f in self.findings
+        )
+
+    def unlabelled(self) -> list[dict]:
+        return [
+            f
+            for f, verdict in zip(self.findings, self.verdicts)
+            if verdict is None and f["severity"] in TRIAGED
+        ]
+
+    def gone(self, verdict: str) -> list[Key]:
+        """Labels with this verdict whose finding is no longer reported."""
+        reported = {key(f) for f in self.findings}
+        return sorted(k for k, v in self.labels.items() if v == verdict and k not in reported)
+
+
+def key(finding: dict) -> Key:
+    # Locations are `function` or `function:line`, depending on the rule.
+    function = re.sub(r":\d+$", "", finding["location"])
+    return finding["rule"], finding["file"], function
+
+
+# ── Inputs ───────────────────────────────────────────────────────────────────
+
+
+def load_manifest(path: Path) -> list[dict]:
+    with path.open("rb") as f:
+        repos = tomllib.load(f)["repo"]
+    for repo in repos:
+        if not re.fullmatch(r"[0-9a-f]{40}", repo["commit"]):
+            raise ReportError(f"{repo['name']}: commit must be a full SHA, got {repo['commit']!r}")
+    return repos
+
+
+def load_labels(path: Path) -> dict[Key, str]:
+    if not path.exists():
+        return {}
+    with path.open("rb") as f:
+        entries = tomllib.load(f).get("label", [])
+    labels: dict[Key, str] = {}
+    for entry in entries:
+        k = (entry["rule"], entry["file"], entry["function"])
+        if entry["verdict"] not in VERDICTS:
+            raise ReportError(f"{path.name}: {k}: verdict must be one of {', '.join(VERDICTS)}")
+        if not entry.get("reason", "").strip():
+            raise ReportError(f"{path.name}: {k}: a label needs a reason")
+        if k in labels:
+            raise ReportError(f"{path.name}: {k}: labelled twice")
+        labels[k] = entry["verdict"]
+    return labels
+
+
+def cargo_projects(root: Path) -> list[str]:
+    """Top-most directories with a Cargo.toml. `analyze` rejects any other."""
+    projects = []
+    for current, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in SKIPPED_DIRS)
+        if "Cargo.toml" in files:
+            projects.append(os.path.relpath(current, root))
+            dirs.clear()
+    return projects
+
+
+def rust_lines(root: Path, projects: list[str]) -> int:
+    """Lines of Rust that are neither blank nor only a `//` comment."""
+    total = 0
+    for project in projects:
+        for current, dirs, files in os.walk(root / project):
+            dirs[:] = [d for d in dirs if d not in SKIPPED_DIRS]
+            for name in files:
+                if name.endswith(".rs"):
+                    text = Path(current, name).read_text(encoding="utf-8", errors="replace")
+                    lines = (line.strip() for line in text.splitlines())
+                    total += sum(bool(line) and not line.startswith("//") for line in lines)
+    return total
+
+
+def analyze(cli: Path, root: Path, project: str) -> dict:
+    proc = subprocess.run(
+        [str(cli), "analyze", project, "--format", "json", "--no-cache"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    # A refused project exits 0 with nothing on stdout. That must not count as
+    # a clean scan.
+    try:
+        return json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        detail = proc.stderr.strip() or "no output"
+        raise ReportError(f"scan of {root.name}/{project} failed: {detail}") from None
+
+
+def scan(cli: Path, corpus: Path, labels_dir: Path, repo: dict) -> Scan:
+    root = corpus / repo["name"]
+    head = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True
+    ).stdout.strip()
+    if head != repo["commit"]:
+        raise ReportError(
+            f"{repo['name']} is not at {repo['commit'][:12]}; run scripts/fetch-corpus.sh"
+        )
+    projects = cargo_projects(root)
+    if not projects:
+        raise ReportError(f"{repo['name']}: no Cargo project found")
+
+    findings: list[dict] = []
+    parse_errors = 0
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        for report in pool.map(lambda p: analyze(cli, root, p), projects):
+            findings += report["findings"]
+            parse_errors += len(report["parse_errors"])
+    for f in findings:
+        f["file"] = os.path.normpath(f["file"]).replace(os.sep, "/")
+    labels = load_labels(labels_dir / f"{repo['name']}.toml")
+    return Scan(repo, findings, rust_lines(root, projects), labels, parse_errors)
+
+
+# ── Result ───────────────────────────────────────────────────────────────────
+
+
+def regressions(scans: list[Scan]) -> list[str]:
+    problems = []
+    for s in scans:
+        name, limit = s.repo["name"], s.repo.get("max_critical")
+        criticals = s.count("Critical")
+        if limit is not None and criticals > limit:
+            problems.append(f"{name}: {criticals} critical findings, limit is {limit}")
+        for rule, file, function in s.gone("tp"):
+            problems.append(f"{name}: lost true positive {rule} at {file} ({function})")
+    return problems
+
+
+def precision(tp: int, fp: int) -> str:
+    return f"{100 * tp / (tp + fp):.0f}%" if tp + fp else "–"
+
+
+def table(header: list[str], rows: list[list[object]]) -> str:
+    # First column is text, the rest are numbers.
+    lines = [header, ["---"] + ["---:"] * (len(header) - 1), *rows]
+    return "\n".join("| " + " | ".join(str(c) for c in line) + " |" for line in lines)
+
+
+def render(scans: list[Scan]) -> str:
+    kloc = sum(s.lines for s in scans) / 1000
+
+    repos = []
+    for s in scans:
+        r = s.repo
+        link = f"[`{r['commit'][:10]}`]({r['repo']}/tree/{r['commit']})"
+        audits = ", ".join(f"[reports]({r['repo']}/tree/{r['commit']}/{a})" for a in r.get("audits", []))
+        repos.append([f"[{r['title']}]({r['repo']})", r["ref"], link, audits or "–"])
+
+    summary = []
+    for s in scans:
+        size = s.lines / 1000
+        v = Counter(s.verdicts)
+        summary.append([
+            s.repo["title"], f"{size:.1f}", s.count(), f"{s.count() / size:.1f}",
+            s.count("Critical"), s.count("Error") + s.count("High"),
+            v["tp"], v["fp"], v["wontfix"], precision(v["tp"], v["fp"]),
+        ])
+        for subset in s.repo.get("subsets", []):
+            under = subset + "/"
+            sv = Counter(x for f, x in zip(s.findings, s.verdicts) if f["file"].startswith(under))
+            summary.append([
+                f"↳ `{subset}`", "", s.count(under=under), "",
+                s.count("Critical", under), s.count("Error", under) + s.count("High", under),
+                sv["tp"], sv["fp"], sv["wontfix"], precision(sv["tp"], sv["fp"]),
+            ])
+
+    totals: Counter[str] = Counter()
+    per_rule: dict[str, Counter[str | None]] = {}
+    per_repo = [Counter(f["rule"] for f in s.findings) for s in scans]
+    for s in scans:
+        for f, verdict in zip(s.findings, s.verdicts):
+            totals[f["rule"]] += 1
+            per_rule.setdefault(f["rule"], Counter())[verdict] += 1
+    ordered = sorted(totals, key=lambda rule: (-totals[rule], rule))
+    rules = [
+        [f"`{rule}`", totals[rule], f"{totals[rule] / kloc:.2f}", v["tp"], v["fp"], v["wontfix"],
+         v[None], precision(v["tp"], v["fp"])]
+        for rule in ordered
+        for v in [per_rule[rule]]
+    ]
+    matrix = [[f"`{rule}`", *(c[rule] for c in per_repo)] for rule in ordered]
+
+    missing = sum(len(s.unlabelled()) for s in scans)
+    resolved = sum(len(s.gone("fp")) + len(s.gone("wontfix")) for s in scans)
+    parse_errors = sum(s.parse_errors for s in scans)
+
+    return f"""\
+# Precision on real contracts
+
+<!-- Generated by scripts/precision-report. Do not edit by hand. -->
+
+How much of what Sanctifier reports on real, mostly audited Soroban code is worth acting on. How this is measured, and how to update it: [`benchmarks/README.md`](../../benchmarks/README.md).
+
+## Corpus
+
+{table(["Repository", "Version", "Commit", "Audits"], repos).replace("---:", "---")}
+
+## Per repository
+
+{table(["Repository", "KLOC", "Findings", "Per KLOC", "Critical", "Error / High", "TP", "FP", "Won't fix", "Precision"], summary)}
+
+- **KLOC**: thousand lines of Rust, without blank and comment lines. Test code is included, because the analyzer scans it.
+- **TP**: a real problem. **FP**: not a problem. **Won't fix**: accurate, but deliberate in that code.
+- **Precision**: TP / (TP + FP). "–" means there is nothing to divide.
+- Only Critical, Error and High findings have verdicts. Not yet labelled at those levels: {missing}.
+- False-positive and won't-fix labels whose finding is no longer reported: {resolved}.
+- Files that failed to parse: {parse_errors}.
+
+## Per rule
+
+{table(["Rule", "Findings", "Per KLOC", "TP", "FP", "Won't fix", "Unlabelled", "Precision"], rules)}
+
+## Findings by rule and repository
+
+{table(["Rule", *(s.repo["title"] for s in scans)], matrix)}
+"""
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Measure precision on the benchmark corpus.")
+    parser.add_argument("--corpus", type=Path, default=ROOT / "target/corpus")
+    parser.add_argument("--sanctifier", type=Path, default=ROOT / "target/release/sanctifier")
+    parser.add_argument("--output", type=Path, default=ROOT / "docs/benchmarks/precision.md")
+    parser.add_argument(
+        "--check", action="store_true", help="print the report and fail on a regression"
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        if not args.sanctifier.is_file():
+            raise ReportError(f"{args.sanctifier} not found; build it or pass --sanctifier")
+        cli = args.sanctifier.resolve()
+        scans = [
+            scan(cli, args.corpus.resolve(), ROOT / "benchmarks/labels", repo)
+            for repo in load_manifest(ROOT / "benchmarks/corpus/manifest.toml")
+        ]
+    except ReportError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+
+    for s in scans:
+        for rule, file, function in sorted({key(f) for f in s.unlabelled()}):
+            print(f"unlabelled: {s.repo['name']}: {rule} at {file} ({function})", file=sys.stderr)
+
+    report = render(scans)
+    problems = regressions(scans)
+    for problem in problems:
+        print(f"regression: {problem}", file=sys.stderr)
+    if not args.check:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(report, encoding="utf-8")
+        print(f"wrote {args.output}")
+        return 0
+
+    print(report)
+    if not args.output.exists() or args.output.read_text(encoding="utf-8") != report:
+        print(f"note: {args.output.name} is out of date; run scripts/precision-report", file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,877 @@
+# Verdicts for OpenZeppelin stellar-contracts at e330dec8ca (main, 2026-12-30).
+# Format and definitions: benchmarks/README.md
+
+[[label]]
+rule = "auth_gap"
+file = "bench/rwa-batch/tests/batch_cost.rs"
+function = "setup"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/confidential/compliant-token/src/test.rs"
+function = "allow"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/confidential/compliant-token/src/test.rs"
+function = "disallow"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/confidential/permissioned-token/src/test.rs"
+function = "allow"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/fungible-governor-timelock/token/src/test.rs"
+function = "deposit"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/fungible-governor-timelock/token/src/test.rs"
+function = "set_value"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/fungible-governor/token/src/test.rs"
+function = "deposit"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/fungible-governor/token/src/test.rs"
+function = "set_value"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/fungible-merkle-airdrop/src/contract.rs"
+function = "claim"
+verdict = "fp"
+reason = "Permissionless by design: the Merkle proof fixes receiver and amount."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/merkle-voting/src/contract.rs"
+function = "vote"
+verdict = "tp"
+reason = "Never authenticates `vote_data.account`, so anyone holding a proof can cast that vote either way."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/multisig-smart-account/account/src/test.rs"
+function = "set_failing"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/multisig-smart-account/account/src/test.rs"
+function = "try_recover"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/multisig-smart-account/social-recovery-policy/src/test.rs"
+function = "batch_canonicalize_key"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/ownable/src/contract.rs"
+function = "increment"
+verdict = "fp"
+reason = "`#[only_owner]` adds the owner check. The rule does not see attribute macros."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/pausable/src/contract.rs"
+function = "emergency_reset"
+verdict = "tp"
+reason = "Anyone can reset the state while the contract is paused: `#[when_paused]` checks no caller."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/pausable/src/contract.rs"
+function = "increment"
+verdict = "wontfix"
+reason = "Accurate, but the demo counter is meant to be public."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/rwa/compliance-country-allow/src/test.rs"
+function = "set_country_data_entries"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/rwa/compliance-country-restrict/src/test.rs"
+function = "set_country_data_entries"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/rwa/compliance-max-balance/src/test.rs"
+function = "set_identity"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/rwa/compliance-time-transfers-limits/src/test.rs"
+function = "set_identity"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/timelock-controller/src/test.rs"
+function = "deposit"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/timelock-controller/src/test.rs"
+function = "set_value"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/upgradeable/lazy-v1/src/contract.rs"
+function = "set_score"
+verdict = "tp"
+reason = "Anyone can overwrite the score of any user."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/upgradeable/upgrader/src/contract.rs"
+function = "upgrade"
+verdict = "fp"
+reason = "`#[only_owner]` adds the owner check. The rule does not see attribute macros."
+
+[[label]]
+rule = "auth_gap"
+file = "examples/upgradeable/upgrader/src/contract.rs"
+function = "upgrade_and_migrate"
+verdict = "fp"
+reason = "`#[only_owner]` adds the owner check. The rule does not see attribute macros."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/accounts/src/policies/test/social_recovery.rs"
+function = "set_mode"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/confidential/src/compliance/test/permissioned.rs"
+function = "block"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/contract-utils/src/merkle_distributor/storage.rs"
+function = "is_claimed"
+verdict = "fp"
+reason = "Getter. Its only write is `extend_ttl`, which is not privileged."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/contract-utils/src/merkle_distributor/storage.rs"
+function = "set_root"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/finance/src/vesting/test.rs"
+function = "set_balance"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/finance/src/vesting/test.rs"
+function = "set_reenter"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/finance/src/vesting/test.rs"
+function = "transfer"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/governance/src/governor/test.rs"
+function = "route"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/governance/src/governor/timelock_control/test.rs"
+function = "forward"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/governance/src/governor/timelock_control/test.rs"
+function = "set_failing"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/governance/src/timelock/test.rs"
+function = "route"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/governance/src/timelock/test.rs"
+function = "set_counter"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/fungible/extensions/allowlist/storage.rs"
+function = "allow_user"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/fungible/extensions/allowlist/storage.rs"
+function = "allowed"
+verdict = "fp"
+reason = "Getter. Its only write is `extend_ttl`, which is not privileged."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/fungible/extensions/allowlist/storage.rs"
+function = "disallow_user"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/fungible/extensions/blocklist/storage.rs"
+function = "block_user"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/fungible/extensions/blocklist/storage.rs"
+function = "blocked"
+verdict = "fp"
+reason = "Getter. Its only write is `extend_ttl`, which is not privileged."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/fungible/extensions/blocklist/storage.rs"
+function = "unblock_user"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/fungible/storage.rs"
+function = "balance"
+verdict = "fp"
+reason = "Getter. Its only write is `extend_ttl`, which is not privileged."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/fungible/storage.rs"
+function = "set_allowance"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/fungible/storage.rs"
+function = "set_metadata"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/fungible/storage.rs"
+function = "update"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/extensions/consecutive/storage.rs"
+function = "mint_range"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/extensions/consecutive/storage.rs"
+function = "set_owner_for_previous_token"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/extensions/consecutive/storage.rs"
+function = "set_ownership_in_bucket"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Callers authorize."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/extensions/consecutive/storage.rs"
+function = "update"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/extensions/enumerable/storage.rs"
+function = "add_to_global_enumeration"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Callers authorize."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/extensions/enumerable/storage.rs"
+function = "add_to_owner_enumeration"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Callers authorize."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/extensions/enumerable/storage.rs"
+function = "decrement_total_supply"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Callers authorize."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/extensions/enumerable/storage.rs"
+function = "get_owner_token_id"
+verdict = "fp"
+reason = "Getter. Its only write is `extend_ttl`, which is not privileged."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/extensions/enumerable/storage.rs"
+function = "get_token_id"
+verdict = "fp"
+reason = "Getter. Its only write is `extend_ttl`, which is not privileged."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/extensions/enumerable/storage.rs"
+function = "increment_total_supply"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Callers authorize."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/extensions/enumerable/storage.rs"
+function = "remove_from_global_enumeration"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Callers authorize."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/extensions/enumerable/storage.rs"
+function = "remove_from_owner_enumeration"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Callers authorize."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/extensions/royalties/storage.rs"
+function = "set_default_royalty"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/storage.rs"
+function = "approve_for_owner"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/storage.rs"
+function = "balance"
+verdict = "fp"
+reason = "Getter. Its only write is `extend_ttl`, which is not privileged."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/storage.rs"
+function = "decrease_balance"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/storage.rs"
+function = "increase_balance"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/storage.rs"
+function = "owner_of"
+verdict = "fp"
+reason = "Getter. Its only write is `extend_ttl`, which is not privileged."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/storage.rs"
+function = "set_metadata"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/non_fungible/storage.rs"
+function = "update"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/compliance/modules/country_allow/test.rs"
+function = "set_country_data_entries"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/compliance/modules/country_restrict/test.rs"
+function = "set_country_data_entries"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/compliance/modules/max_balance/test.rs"
+function = "recover"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/compliance/modules/max_balance/test.rs"
+function = "remove"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/compliance/modules/max_balance/test.rs"
+function = "set_identity"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/compliance/modules/time_transfers_limits/test.rs"
+function = "set_identity"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/identity_verification/identity_registry_storage/test.rs"
+function = "set_balance"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/storage.rs"
+function = "burn"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/storage.rs"
+function = "forced_transfer"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/storage.rs"
+function = "freeze_partial_tokens"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/storage.rs"
+function = "get_frozen_tokens"
+verdict = "fp"
+reason = "Getter. Its only write is `extend_ttl`, which is not privileged."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/storage.rs"
+function = "is_frozen"
+verdict = "fp"
+reason = "Getter. Its only write is `extend_ttl`, which is not privileged."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/storage.rs"
+function = "mint"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/storage.rs"
+function = "recover_balance"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/storage.rs"
+function = "set_address_frozen"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/storage.rs"
+function = "set_compliance"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/storage.rs"
+function = "set_identity_verifier"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/storage.rs"
+function = "set_onchain_id"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/storage.rs"
+function = "unfreeze_partial_tokens"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/storage.rs"
+function = "validate_transfer"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/rwa/test.rs"
+function = "transferred"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/vault/storage.rs"
+function = "deposit_internal"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/vault/storage.rs"
+function = "set_asset"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/vault/storage.rs"
+function = "set_decimals_offset"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/vault/storage.rs"
+function = "withdraw_internal"
+verdict = "fp"
+reason = "Library helper, not a contract entry point. Its docs leave authorization to the caller."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/vault/test.rs"
+function = "approve"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/vault/test.rs"
+function = "mint"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/vault/test.rs"
+function = "transfer"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "auth_gap"
+file = "packages/tokens/src/vault/test.rs"
+function = "transfer_from"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "panic_detection"
+file = "examples/multisig-smart-account/factory/src/test.rs"
+function = "install"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "panic_detection"
+file = "packages/accounts/src/smart_account/test/context_rules.rs"
+function = "uninstall"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "panic_detection"
+file = "packages/accounts/src/smart_account/test/signers_and_policies.rs"
+function = "uninstall"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "panic_detection"
+file = "packages/confidential/src/compliance/test/permissioned.rs"
+function = "is_authorized"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "panic_detection"
+file = "packages/finance/src/vesting/test.rs"
+function = "vesting_curve"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "panic_detection"
+file = "packages/tokens/src/vault/test.rs"
+function = "transfer_from"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "require_auth_for_args"
+file = "examples/timelock-controller/src/test.rs"
+function = "transfer"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "require_auth_for_args"
+file = "packages/governance/src/governor/test.rs"
+function = "transfer"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "require_auth_for_args"
+file = "packages/governance/src/timelock/test.rs"
+function = "transfer"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "require_auth_for_args"
+file = "packages/tokens/src/non_fungible/storage.rs"
+function = "approve_for_all"
+verdict = "fp"
+reason = "`require_auth()` already binds every argument of the contract call."
+
+[[label]]
+rule = "zk_double_spend_risk"
+file = "examples/confidential/compliant-token/src/test.rs"
+function = "verify_proof"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_double_spend_risk"
+file = "examples/confidential/factory/src/test.rs"
+function = "verify_proof"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_double_spend_risk"
+file = "examples/confidential/permissioned-token/src/test.rs"
+function = "verify_proof"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_double_spend_risk"
+file = "packages/confidential/src/compliance/test/mod.rs"
+function = "verify_proof"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_double_spend_risk"
+file = "packages/confidential/src/compliance/test/permissioned.rs"
+function = "verify_proof"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_double_spend_risk"
+file = "packages/confidential/src/test.rs"
+function = "verify_proof"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_missing_constraint"
+file = "examples/confidential/compliant-token/src/test.rs"
+function = "register_verification_key"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_missing_constraint"
+file = "examples/confidential/compliant-token/src/test.rs"
+function = "update_verification_key"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_missing_constraint"
+file = "examples/confidential/factory/src/test.rs"
+function = "register_verification_key"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_missing_constraint"
+file = "examples/confidential/factory/src/test.rs"
+function = "update_verification_key"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_missing_constraint"
+file = "examples/confidential/permissioned-token/src/test.rs"
+function = "register_verification_key"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_missing_constraint"
+file = "examples/confidential/permissioned-token/src/test.rs"
+function = "update_verification_key"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_missing_constraint"
+file = "packages/confidential/src/compliance/test/mod.rs"
+function = "register_verification_key"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_missing_constraint"
+file = "packages/confidential/src/compliance/test/mod.rs"
+function = "update_verification_key"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_missing_constraint"
+file = "packages/confidential/src/compliance/test/permissioned.rs"
+function = "register_verification_key"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_missing_constraint"
+file = "packages/confidential/src/compliance/test/permissioned.rs"
+function = "update_verification_key"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_missing_constraint"
+file = "packages/confidential/src/test.rs"
+function = "register_verification_key"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_missing_constraint"
+file = "packages/confidential/src/test.rs"
+function = "update_verification_key"
+verdict = "fp"
+reason = "Test code, never deployed."
+
+[[label]]
+rule = "zk_verification_result_ignored"
+file = "packages/confidential/src/verifier/test.rs"
+function = ""
+verdict = "fp"
+reason = "Test code, never deployed."
