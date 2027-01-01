@@ -42,6 +42,22 @@ inputs:
     description: Run sanctifier via the ghcr.io/hypersafed/sanctifier Docker image instead of building the CLI from source
     required: false
     default: "false"
+  crypto-inventory:
+    description: >-
+      Also generate a CycloneDX 1.6 cryptographic bill of materials (CBOM) and
+      upload it as a build artifact
+    required: false
+    default: "false"
+  cbom-output:
+    description: Path for the generated CBOM when crypto-inventory is true
+    required: false
+    default: sanctifier-cbom.cdx.json
+  cbom-artifact-name:
+    description: >-
+      Name of the CBOM build artifact. Must be unique within a workflow run, so
+      set it when the action runs more than once (e.g. in a matrix).
+    required: false
+    default: sanctifier-cbom
 
 outputs:
   findings-count:
@@ -54,6 +70,10 @@ runs:
     - name: Validate action inputs
       id: validate-inputs
       shell: bash
+      env:
+        INPUT_CRYPTO_INVENTORY: ${{ inputs.crypto-inventory }}
+        INPUT_CBOM_OUTPUT: ${{ inputs.cbom-output }}
+        INPUT_CBOM_ARTIFACT_NAME: ${{ inputs.cbom-artifact-name }}
       run: |
         python "${{ github.action_path }}/scripts/action_inputs.py" \
           --path "${{ inputs.path }}" \
@@ -168,3 +188,37 @@ runs:
       uses: github/codeql-action/upload-sarif@dd903d2e4f5405488e5ef1422510ee31c8b32357 # v3
       with:
         sarif_file: ${{ env.SANCTIFIER_ACTION_SARIF_OUTPUT }}
+
+    - name: Generate cryptographic inventory
+      id: cbom
+      # Findings fail the analyze step; the inventory is still wanted then.
+      if: >-
+        ${{ always()
+          && steps.validate-inputs.outcome == 'success'
+          && env.SANCTIFIER_ACTION_CRYPTO_INVENTORY == 'true' }}
+      shell: bash
+      env:
+        USE_DOCKER: ${{ inputs.use-docker }}
+        DOCKER_TAG: ${{ inputs.version }}
+        ACTION_REPOSITORY: ${{ github.action_repository }}
+      run: |
+        mkdir -p "$(dirname "$SANCTIFIER_ACTION_CBOM_OUTPUT")"
+        if [ "$USE_DOCKER" = "true" ]; then
+          image_owner="$(echo "$ACTION_REPOSITORY" | cut -d'/' -f1 | tr '[:upper:]' '[:lower:]')"
+          docker run --rm \
+            -v "$PWD:/workspace" -w /workspace \
+            "ghcr.io/${image_owner}/sanctifier:${DOCKER_TAG:-latest}" \
+            crypto-inventory "$SANCTIFIER_ACTION_PATH" \
+            --format cyclonedx > "$SANCTIFIER_ACTION_CBOM_OUTPUT"
+        else
+          sanctifier crypto-inventory "$SANCTIFIER_ACTION_PATH" \
+            --format cyclonedx > "$SANCTIFIER_ACTION_CBOM_OUTPUT"
+        fi
+
+    - name: Upload cryptographic inventory
+      if: ${{ always() && steps.cbom.outcome == 'success' }}
+      uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      with:
+        name: ${{ env.SANCTIFIER_ACTION_CBOM_ARTIFACT_NAME }}
+        path: ${{ env.SANCTIFIER_ACTION_CBOM_OUTPUT }}
+        if-no-files-found: error

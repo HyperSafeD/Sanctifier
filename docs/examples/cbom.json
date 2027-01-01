@@ -1,0 +1,280 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "algorithm/bls12-381",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 120,
+          "cryptoFunctions": [
+            "other"
+          ],
+          "curve": "bls/BLS12-381",
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "other"
+        },
+        "assetType": "algorithm"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "additionalContext": "proof in HybridVault::committee_update",
+            "line": 29,
+            "location": "src/lib.rs",
+            "symbol": "bls12_381()"
+          },
+          {
+            "additionalContext": "auth in verify_committee",
+            "line": 35,
+            "location": "src/lib.rs",
+            "symbol": "bls12_381().hash_to_g2"
+          },
+          {
+            "additionalContext": "auth in verify_committee",
+            "line": 36,
+            "location": "src/lib.rs",
+            "symbol": "bls12_381().pairing_check"
+          }
+        ]
+      },
+      "name": "BLS12-381",
+      "properties": [
+        {
+          "name": "sanctifier:crypto:quantumStatus",
+          "value": "vulnerable"
+        },
+        {
+          "name": "sanctifier:crypto:purpose",
+          "value": "auth"
+        },
+        {
+          "name": "sanctifier:crypto:purpose",
+          "value": "proof"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "algorithm/bn254",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 100,
+          "cryptoFunctions": [
+            "other"
+          ],
+          "curve": "bn/bn254",
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "other"
+        },
+        "assetType": "algorithm"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "additionalContext": "proof in HybridVault::withdraw",
+            "line": 23,
+            "location": "src/lib.rs",
+            "symbol": "bn254()"
+          },
+          {
+            "additionalContext": "proof in HybridVault::withdraw",
+            "line": 24,
+            "location": "src/lib.rs",
+            "symbol": "bn254().g1_msm"
+          },
+          {
+            "additionalContext": "proof in HybridVault::withdraw",
+            "line": 25,
+            "location": "src/lib.rs",
+            "symbol": "bn254().pairing_check"
+          }
+        ]
+      },
+      "name": "BN254",
+      "properties": [
+        {
+          "name": "sanctifier:crypto:quantumStatus",
+          "value": "vulnerable"
+        },
+        {
+          "name": "sanctifier:crypto:purpose",
+          "value": "proof"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "algorithm/ed25519",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "verify"
+          ],
+          "curve": "other/Ed25519",
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature"
+        },
+        "assetType": "algorithm"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "additionalContext": "auth in HybridVault::upgrade",
+            "line": 15,
+            "location": "src/lib.rs",
+            "symbol": "ed25519_verify"
+          }
+        ]
+      },
+      "name": "Ed25519",
+      "properties": [
+        {
+          "name": "sanctifier:crypto:quantumStatus",
+          "value": "vulnerable"
+        },
+        {
+          "name": "sanctifier:crypto:purpose",
+          "value": "auth"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "algorithm/ml-dsa-65",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 3,
+          "parameterSetIdentifier": "65",
+          "primitive": "signature"
+        },
+        "assetType": "algorithm"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "additionalContext": "auth in HybridVault::upgrade",
+            "line": 17,
+            "location": "src/lib.rs",
+            "symbol": "ml_dsa_65_verify"
+          }
+        ]
+      },
+      "name": "ML-DSA-65",
+      "properties": [
+        {
+          "name": "sanctifier:crypto:quantumStatus",
+          "value": "safe"
+        },
+        {
+          "name": "sanctifier:crypto:purpose",
+          "value": "auth"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "algorithm/sha-256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "nistQuantumSecurityLevel": 2,
+          "parameterSetIdentifier": "256",
+          "primitive": "hash"
+        },
+        "assetType": "algorithm"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "additionalContext": "hashing in HybridVault::upgrade",
+            "line": 13,
+            "location": "src/lib.rs",
+            "symbol": "sha256"
+          }
+        ]
+      },
+      "name": "SHA-256",
+      "properties": [
+        {
+          "name": "sanctifier:crypto:quantumStatus",
+          "value": "safe"
+        },
+        {
+          "name": "sanctifier:crypto:purpose",
+          "value": "hashing"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crate/soroban-poseidon",
+      "description": "Poseidon and Poseidon2 hashes for Soroban",
+      "evidence": {
+        "occurrences": [
+          {
+            "additionalContext": "version requirement: 30",
+            "location": "Cargo.toml"
+          }
+        ]
+      },
+      "name": "soroban-poseidon",
+      "properties": [
+        {
+          "name": "sanctifier:crypto:quantumStatus",
+          "value": "n/a"
+        },
+        {
+          "name": "sanctifier:crypto:purpose",
+          "value": "hashing"
+        }
+      ],
+      "purl": "pkg:cargo/soroban-poseidon",
+      "type": "library"
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "algorithm/bls12-381",
+        "algorithm/bn254",
+        "algorithm/ed25519",
+        "algorithm/ml-dsa-65",
+        "algorithm/sha-256",
+        "crate/soroban-poseidon"
+      ],
+      "ref": "subject"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "subject",
+      "name": "hybrid-vault",
+      "type": "application",
+      "version": "0.1.0"
+    },
+    "lifecycles": [
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "tools": {
+      "components": [
+        {
+          "name": "sanctifier",
+          "type": "application",
+          "version": "0.1.0"
+        }
+      ]
+    }
+  },
+  "specVersion": "1.6",
+  "version": 1
+}

@@ -19,6 +19,9 @@ This document describes the supported environment for the composite GitHub Actio
 | `upload-sarif` | `true`, `false`, `1`, `0`, `yes`, `no`            | `scripts/action_inputs.py` | Emits a boolean-normalization error.                                          |
 | `sarif-output` | Safe relative output path                         | `scripts/action_inputs.py` | Rejects absolute paths, traversal, control characters, and unsafe characters. |
 | `debug`        | `true`, `false`, `1`, `0`, `yes`, `no`            | `scripts/action_inputs.py` | Emits a boolean-normalization error.                                          |
+| `crypto-inventory` | `true`, `false`, `1`, `0`, `yes`, `no`            | `scripts/action_inputs.py` | Emits a boolean-normalization error.                                          |
+| `cbom-output`  | Safe relative output path ending in `.json`       | `scripts/action_inputs.py` | Same path rules as `sarif-output`, plus the extension.                        |
+| `cbom-artifact-name` | Letters, digits, spaces, `.`, `_`, `-`            | `scripts/action_inputs.py` | Emits the allowed characters and the rejected value.                          |
 
 ## Required tools on the runner
 
@@ -58,6 +61,9 @@ The composite action validates its inputs before installing or running the CLI:
 - `upload-sarif` accepts boolean-like values and is normalized to `true` or `false`.
 - `sarif-output` must be a relative output path and cannot include path traversal segments.
 - `debug` accepts boolean-like values and is normalized to `true` or `false`.
+- `crypto-inventory` accepts boolean-like values and is normalized to `true` or `false`.
+- `cbom-output` must be a relative output path ending in `.json`.
+- `cbom-artifact-name` may only contain letters, digits, spaces, `.`, `_` and `-`.
 
 Invalid inputs fail before installation or scanning begins. The helper emits GitHub annotation syntax with this stable prefix:
 

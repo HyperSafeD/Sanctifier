@@ -12,6 +12,7 @@ from pathlib import Path
 _ALLOWED_FORMATS = {"text", "json", "sarif"}
 _ALLOWED_SEVERITIES = {"critical", "high", "medium", "low", "info"}
 _SAFE_RELATIVE_PATH_RE = re.compile(r"^[A-Za-z0-9._/\-\\ ]+$")
+_ARTIFACT_NAME_RE = re.compile(r"^[A-Za-z0-9._\- ]+$")
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,9 @@ class ActionInputs:
     upload_sarif: str
     sarif_output: str
     debug: str
+    crypto_inventory: str = "false"
+    cbom_output: str = "sanctifier-cbom.cdx.json"
+    cbom_artifact_name: str = "sanctifier-cbom"
 
 
 def _normalise_bool(value: str, *, name: str) -> str:
@@ -62,6 +66,9 @@ def validate_inputs(
     upload_sarif: str,
     sarif_output: str,
     debug: str,
+    crypto_inventory: str = "false",
+    cbom_output: str = "sanctifier-cbom.cdx.json",
+    cbom_artifact_name: str = "sanctifier-cbom",
 ) -> ActionInputs:
     fmt = (format or "").strip().lower()
     if fmt not in _ALLOWED_FORMATS:
@@ -80,6 +87,17 @@ def validate_inputs(
             f"(GitHub Code Scanning rejects other extensions); got {validated_sarif_output!r}"
         )
 
+    validated_cbom_output = _validate_path(cbom_output, name="cbom-output", allow_missing=True)
+    if not validated_cbom_output.lower().endswith(".json"):
+        raise ValueError(f"cbom-output must use a '.json' file extension, got {cbom_output!r}")
+
+    artifact_name = (cbom_artifact_name or "").strip()
+    if not _ARTIFACT_NAME_RE.fullmatch(artifact_name):
+        raise ValueError(
+            "cbom-artifact-name may only contain letters, digits, spaces, '.', '_' and '-', "
+            f"got {cbom_artifact_name!r}"
+        )
+
     return ActionInputs(
         path=_validate_path(path, name="path", allow_missing=False),
         min_severity=severity,
@@ -87,6 +105,9 @@ def validate_inputs(
         upload_sarif=_normalise_bool(upload_sarif, name="upload-sarif"),
         sarif_output=validated_sarif_output,
         debug=_normalise_bool(debug, name="debug"),
+        crypto_inventory=_normalise_bool(crypto_inventory, name="crypto-inventory"),
+        cbom_output=validated_cbom_output,
+        cbom_artifact_name=artifact_name,
     )
 
 
@@ -100,6 +121,9 @@ def write_env_file(inputs: ActionInputs, output: Path) -> None:
                 f"SANCTIFIER_ACTION_UPLOAD_SARIF={inputs.upload_sarif}",
                 f"SANCTIFIER_ACTION_SARIF_OUTPUT={inputs.sarif_output}",
                 f"SANCTIFIER_ACTION_DEBUG={inputs.debug}",
+                f"SANCTIFIER_ACTION_CRYPTO_INVENTORY={inputs.crypto_inventory}",
+                f"SANCTIFIER_ACTION_CBOM_OUTPUT={inputs.cbom_output}",
+                f"SANCTIFIER_ACTION_CBOM_ARTIFACT_NAME={inputs.cbom_artifact_name}",
                 "",
             ]
         ),
@@ -115,6 +139,9 @@ def main() -> int:
     parser.add_argument("--upload-sarif", default=os.environ.get("INPUT_UPLOAD_SARIF", "true"))
     parser.add_argument("--sarif-output", default=os.environ.get("INPUT_SARIF_OUTPUT", "sanctifier-results.sarif"))
     parser.add_argument("--debug", default=os.environ.get("INPUT_DEBUG", "false"))
+    parser.add_argument("--crypto-inventory", default=os.environ.get("INPUT_CRYPTO_INVENTORY", "false"))
+    parser.add_argument("--cbom-output", default=os.environ.get("INPUT_CBOM_OUTPUT", "sanctifier-cbom.cdx.json"))
+    parser.add_argument("--cbom-artifact-name", default=os.environ.get("INPUT_CBOM_ARTIFACT_NAME", "sanctifier-cbom"))
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
 
@@ -126,6 +153,9 @@ def main() -> int:
             upload_sarif=args.upload_sarif,
             sarif_output=args.sarif_output,
             debug=args.debug,
+            crypto_inventory=args.crypto_inventory,
+            cbom_output=args.cbom_output,
+            cbom_artifact_name=args.cbom_artifact_name,
         )
     except ValueError as exc:
         print(f"::error title=Invalid Input::Sanctifier action input error: {exc}", file=sys.stderr)
