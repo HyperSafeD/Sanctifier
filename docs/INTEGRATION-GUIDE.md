@@ -69,6 +69,9 @@ CLI. Its inputs (use these exact names):
 | `sarif-output` | `sanctifier-results.sarif` | Path for the generated SARIF file. |
 | `use-docker` | `"false"` | Run via the `ghcr.io/hypersafed/sanctifier` image. |
 | `debug` | `"false"` | Verbose action logging. |
+| `crypto-inventory` | `"false"` | Also generate a [CBOM](./crypto-inventory.md) and upload it as a build artifact. |
+| `cbom-output` | `sanctifier-cbom.cdx.json` | Path for the generated CBOM. |
+| `cbom-artifact-name` | `sanctifier-cbom` | Artifact name; must be unique within a workflow run. |
 
 Output: `findings-count`. When `upload-sarif: "true"`, the action uploads the
 SARIF itself using `github/codeql-action/upload-sarif` — so you do **not** need a

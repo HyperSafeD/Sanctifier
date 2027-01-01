@@ -17,6 +17,11 @@ See [VERSIONING_POLICY.md](./VERSIONING_POLICY.md) for the detailed policy on wh
 
 ### Added
 
+- `sanctifier crypto-inventory`: lists the signature schemes, hashes and proof-system curves a
+  contract relies on, with a purpose guess and quantum status, as a CycloneDX 1.6 CBOM, JSON or
+  text. The GitHub Action can upload the CBOM as a build artifact (`crypto-inventory: "true"`).
+  See [`docs/crypto-inventory.md`](docs/crypto-inventory.md) (#2259).
+
 - Vulnerability database schema (`schemas/vulnerability-db.json`) accepts an optional `rule`
   field (finding code such as `Z001`) on entries; the bundled database already used it on its
   ZK entries, which previously failed `npm run lint:db`.

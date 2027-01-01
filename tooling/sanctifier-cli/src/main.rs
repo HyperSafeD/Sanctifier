@@ -98,6 +98,8 @@ pub enum Commands {
     Diff(commands::diff::DiffArgs),
     /// Generate native AFL/honggfuzz fuzz-harness scaffolds from a contract's ABI
     Harness(commands::harness::HarnessArgs),
+    /// Inventory the cryptography a contract relies on (CycloneDX CBOM, JSON or text)
+    CryptoInventory(commands::crypto_inventory::CryptoInventoryArgs),
 }
 
 fn main() {
@@ -175,5 +177,6 @@ fn run() -> anyhow::Result<()> {
         Commands::Badge(args) => commands::badge::exec(args),
         Commands::Diff(args) => commands::diff::exec(args),
         Commands::Harness(args) => commands::harness::exec(args),
+        Commands::CryptoInventory(args) => commands::crypto_inventory::exec(args),
     }
 }

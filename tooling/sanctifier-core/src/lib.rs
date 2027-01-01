@@ -55,6 +55,7 @@ pub mod circom_parser;
 pub mod complexity;
 pub mod constant_folding;
 pub mod contract_discovery;
+pub mod crypto_inventory;
 pub mod finding_codes;
 /// Gas / instruction-cost estimation heuristics.
 pub mod gas_estimator;

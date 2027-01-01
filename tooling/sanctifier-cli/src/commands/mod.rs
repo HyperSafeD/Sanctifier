@@ -4,6 +4,7 @@ pub mod benchmark;
 pub mod callgraph;
 pub mod color;
 pub mod complexity;
+pub mod crypto_inventory;
 pub mod deploy;
 pub mod diff;
 pub mod doctor;

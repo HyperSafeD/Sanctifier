@@ -29,6 +29,47 @@ class ActionInputTests(unittest.TestCase):
         self.assertEqual(got.sarif_output, "reports/results.sarif")
         self.assertEqual(got.debug, "true")
 
+    def _validate_cbom(self, **overrides: str):
+        from scripts.action_inputs import validate_inputs
+
+        return validate_inputs(
+            path=".",
+            min_severity="high",
+            format="sarif",
+            upload_sarif="true",
+            sarif_output="out.sarif",
+            debug="false",
+            **overrides,
+        )
+
+    def test_crypto_inventory_is_off_by_default(self) -> None:
+        got = self._validate_cbom()
+        self.assertEqual(got.crypto_inventory, "false")
+        self.assertEqual(got.cbom_output, "sanctifier-cbom.cdx.json")
+        self.assertEqual(got.cbom_artifact_name, "sanctifier-cbom")
+
+    def test_accepts_crypto_inventory_inputs(self) -> None:
+        got = self._validate_cbom(
+            crypto_inventory="YES",
+            cbom_output="reports/vault.cdx.json",
+            cbom_artifact_name="cbom-vault",
+        )
+        self.assertEqual(got.crypto_inventory, "true")
+        self.assertEqual(got.cbom_output, "reports/vault.cdx.json")
+        self.assertEqual(got.cbom_artifact_name, "cbom-vault")
+
+    def test_rejects_unsafe_crypto_inventory_inputs(self) -> None:
+        for overrides, message in (
+            ({"crypto_inventory": "maybe"}, "crypto-inventory must be true or false"),
+            ({"cbom_output": "../cbom.json"}, "path traversal"),
+            ({"cbom_output": "cbom.xml"}, "'.json' file extension"),
+            ({"cbom_artifact_name": "a/b"}, "cbom-artifact-name"),
+            ({"cbom_artifact_name": "a\nEVIL=1"}, "cbom-artifact-name"),
+            ({"cbom_artifact_name": ""}, "cbom-artifact-name"),
+        ):
+            with self.subTest(**overrides), self.assertRaisesRegex(ValueError, message):
+                self._validate_cbom(**overrides)
+
     def test_rejects_unknown_format(self) -> None:
         from scripts.action_inputs import validate_inputs
 
